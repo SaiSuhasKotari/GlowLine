@@ -1,0 +1,10 @@
+{
+  "name": "glowline",
+  "productName": "Glowline",
+  "version": "1.1.0",
+  "description": "Word-by-word lyrics and music-reactive screen glow for Windows",
+  "main": "main.js",
+  "author": "Sudheer Vobhilineni",
+  "license": "UNLICENSED",
+  "private": true
+}

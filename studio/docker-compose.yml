@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: glowline
+      POSTGRES_PASSWORD: glowline
+      POSTGRES_DB: glowline
+    ports:
+      - "5432:5432"
+    volumes:
+      - glowline-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U glowline -d glowline"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  mongo:
+    image: mongo:8
+    ports:
+      - "27017:27017"
+    volumes:
+      - glowline-mongo:/data/db
+volumes:
+  glowline-postgres:
+  glowline-mongo:

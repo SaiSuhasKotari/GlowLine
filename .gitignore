@@ -1,0 +1,28 @@
+# Downloaded by npm install, never commit
+node_modules/
+studio/node_modules/
+studio/client/dist/
+studio/.vite-cache/
+studio/api/.env
+.env
+.env.*
+!.env.example
+studio/.env
+studio/.env.*
+!studio/.env.example
+
+# Built app and zips (made by npm run build)
+dist/
+installer-output/
+*.zip
+
+# System files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor and logs
+.vscode/*
+!.vscode/extensions.json
+*.log
+npm-debug.log*

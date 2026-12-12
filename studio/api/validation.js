@@ -1,0 +1,32 @@
+import { z } from 'zod';
+
+export const sceneConfigSchema = z.object({
+  style: z.enum(['aurora', 'orbit', 'comet', 'breathe']),
+  motion: z.enum(['beat', 'steady']),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  intensity: z.number().min(0.2).max(1),
+  rationale: z.string().trim().min(5).max(180)
+}).strict();
+
+export const presetInputSchema = z.object({
+  projectId: z.string().uuid(),
+  name: z.string().trim().min(2).max(60),
+  prompt: z.string().trim().min(8).max(500),
+  config: sceneConfigSchema
+}).strict();
+
+export const projectInputSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  description: z.string().trim().max(500).default('')
+}).strict();
+
+export const sessionInputSchema = z.object({
+  title: z.string().trim().min(1).max(160),
+  artist: z.string().trim().max(160).default(''),
+  musicSource: z.enum(['spotify', 'apple', 'amazon', 'youtube-music'])
+}).strict();
+
+export const promptInputSchema = z.object({
+  projectId: z.string().uuid(),
+  prompt: z.string().trim().min(8).max(500)
+}).strict();

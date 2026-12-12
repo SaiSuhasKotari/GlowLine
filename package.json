@@ -1,0 +1,40 @@
+{
+  "name": "glowline",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Word-by-word lyrics and music-reactive screen glow for Windows",
+  "scripts": {
+    "start": "electron app",
+    "build": "node build-tools/pack.js",
+    "build:installer": "npm run build && electron-builder --prepackaged \"dist/Glowline-win32-x64\" --win nsis --x64"
+  },
+  "devDependencies": {
+    "@electron/packager": "^18.3.6",
+    "electron": "38.2.0",
+    "electron-builder": "^26.18.0"
+  },
+  "allowScripts": {
+    "electron@38.2.0": true
+  },
+  "build": {
+    "appId": "com.glowline.desktop",
+    "productName": "GlowLine",
+    "directories": {
+      "output": "installer-output"
+    },
+    "win": {
+      "icon": "build-tools/icon.ico",
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "installerIcon": "build-tools/icon.ico",
+      "uninstallerIcon": "build-tools/icon.ico"
+    }
+  }
+}

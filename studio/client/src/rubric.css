@@ -1,0 +1,25 @@
+.canvas-state.ready i{background:#74d7bf;box-shadow:0 0 8px #74d7bf99}
+.flow-panel{margin-bottom:22px}
+.request-flow{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.flow-step{position:relative;min-height:118px;border:1px solid #302e38;border-radius:9px;background:#1c1b22;padding:12px}
+.flow-number{display:block;color:#9e8ae0;font:10px monospace;margin-bottom:12px}
+.flow-step h3{font:600 10px var(--brand);margin:0 0 6px}
+.flow-step p{font-size:8px;color:#908d98;line-height:1.55;margin:0}
+.flow-chevron{position:absolute;right:-12px;top:43%;z-index:1;color:#776e8b;font-size:15px}
+.architecture-title{margin:0 0 13px}
+.architecture-title h2{font:650 17px var(--brand);margin:0}
+.architecture-title p{color:#8b8793;font-size:10px}
+.architecture-title code{font-size:9px;color:#c0aff5}
+.coverage-grid{grid-template-columns:repeat(3,1fr)}
+.coverage-card{padding:16px;position:relative;min-height:172px}
+.coverage-icon{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:14px;margin-bottom:13px}
+.coverage-icon.violet{background:#a58cff22;color:#b9a8ff}.coverage-icon.amber{background:#f4b85a22;color:#f3c377}.coverage-icon.blue{background:#7da9ff22;color:#8fb5ff}.coverage-icon.mint{background:#74d7bf22;color:#82dec9}.coverage-icon.rose{background:#ed8a9c22;color:#f0a1b0}.coverage-icon.gray{background:#b5adbf20;color:#c1baca}
+.coverage-number{position:absolute;right:14px;top:15px;color:#514e59;font:9px monospace}
+.coverage-card h3{font:650 11px var(--brand);margin:0 0 7px}
+.coverage-card p{font-size:9px;line-height:1.6;color:#95919e;margin:0}
+.design-principle{margin-top:14px;padding:17px;display:flex;gap:13px}
+.principle-icon{width:33px;height:33px;border-radius:9px;background:#f4b85a1c;color:#f4bd68;display:grid;place-items:center;flex:none}
+.design-principle h2{font:650 13px var(--brand);margin:0}
+.design-principle p{color:#96929e;line-height:1.55;font-size:9px;margin:6px 0 0;max-width:800px}
+@media(max-width:1120px){.request-flow{grid-template-columns:repeat(5,minmax(120px,1fr));overflow:auto}.flow-step{min-width:120px}}
+@media(max-width:760px){.request-flow{grid-template-columns:1fr;overflow:visible}.flow-step{min-height:auto}.flow-chevron{display:none}}

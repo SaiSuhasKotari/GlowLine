@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Glowline Lab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="visual.css">
+<link rel="stylesheet" href="settings.css">
+</head><body>
+<div class="shell">
+  <nav class="side">
+    <div class="brand">Glow<span>line</span></div>
+    <div class="navlist" id="nav"></div>
+    <div class="health" id="health"></div>
+  </nav>
+
+  <main class="main">
+<style>
+  .labbar{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  @media (max-width:1000px){.labbar{grid-template-columns:minmax(0,1fr)}}
+  .labbar h2{margin:0;font-family:var(--brand);font-weight:900;font-size:22px;text-transform:uppercase;line-height:1}
+  .labbar p{margin:4px 0 0;color:var(--muted);font-size:13px;max-width:68ch}
+  .labdrop{display:grid;place-items:center;text-align:center;gap:4px;border:1px dashed var(--line);border-radius:10px;padding:14px;cursor:pointer;color:var(--muted);font-size:13px;min-height:84px}
+  .labdrop:hover,.labdrop.over{border-color:var(--amber);color:var(--text)}
+  .labdrop b{color:var(--text);font-size:14px}
+  .labdrop input{position:absolute;width:1px;height:1px;opacity:0}
+  .labdrop:has(input:focus-visible){outline:2px solid var(--amber)}
+  .labtracks{display:grid;gap:3px;max-height:150px;overflow-y:auto}
+  .labtrack{all:unset;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:7px 10px;border-radius:7px;font-size:13px}
+  .labtrack:hover{background:var(--raise)}
+  .labtrack.on{background:var(--raise);box-shadow:inset 3px 0 0 var(--amber)}
+  .labtrack:focus-visible{outline:2px solid var(--amber)}
+  .labtrack span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .labtrack em{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .labrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center}
+  .labdel{all:unset;cursor:pointer;font-size:12px;color:var(--muted);padding:6px 8px;border-radius:6px}
+  .labdel:hover{color:var(--bad);background:var(--raise)}
+  .labdel:focus-visible{outline:2px solid var(--amber)}
+  .labmsg{font-size:12px;color:var(--muted);min-height:1em}
+  .preview:fullscreen,.preview.pseudo-full{aspect-ratio:auto;max-height:none;width:100vw;height:100vh;border-radius:0}
+  .preview.pseudo-full{position:fixed;inset:0;z-index:100}
+  @media (max-width:760px){.shell{grid-template-columns:minmax(0,1fr)}.side{display:none}.main{padding:14px 16px 32px}}
+</style>
+<section class="labbar">
+  <div style="display:grid;gap:10px;align-content:start">
+    <div><h2>Glowline Lab</h2>
+      <p>Try every setting here before we build the app. This runs the app's real code; only the song comes from a file instead of Spotify. Windows-only options (startup, shortcut, auto stage, music apps) have no effect here.</p></div>
+    <label class="labdrop" id="labDrop">
+      <b>Add your songs: drop files here or click</b>
+      Song (.mp3, .m4a, .wav) + lyrics (.lrc) + cover picture, all with the same name
+      <input type="file" id="labFiles" multiple accept="audio/*,.lrc,.txt,image/*">
+    </label>
+    <div class="labmsg" id="labMsg">Songs you add are remembered in this browser only, so you load them once. Get synced .lrc lyrics free from lrclib.net.</div>
+  </div>
+  <div style="display:grid;gap:8px;align-content:start">
+    <div class="group"><div class="label">Songs</div><div class="labtracks" id="labTracks"></div></div>
+  </div>
+</section>
+
+    <section class="top">
+      <div class="preview-wrap">
+        <div class="preview" id="preview"></div>
+        <p class="preview-note" id="previewNote">Live preview</p>
+      </div>
+      <aside class="np">
+        <div class="np-head">
+          <img id="npArt" alt="">
+          <div class="np-text"><div class="np-title" id="npTitle">Nothing playing</div><div class="np-artist" id="npArtist">Play a song in any music app</div><div class="np-app" id="npApp"></div></div>
+        </div>
+        <div class="np-lyrics" id="npLyrics"></div>
+        <div class="np-actions">
+          <button class="btn" id="reload">Find lyrics again</button>
+          <button class="btn" id="pick">Use my .lrc file</button>
+        </div>
+        <div class="field">
+          <div class="row"><label for="songOffset">Timing for this song</label><input type="range" id="songOffset" min="-3" max="3" step="0.05"><output id="songOffsetO">0.00s</output></div>
+          <p class="hint">Words too early? Slide right. Too late? Slide left. Saved for this song only.</p>
+        </div>
+        <button class="enter" id="enter">Enter stage<small id="enterHint">Fullscreen · mouse shows controls · Esc to leave</small></button>
+      </aside>
+    </section>
+
+    <section class="panel" id="panel"></section>
+  </main>
+</div>
+<script src="core.js"></script>
+<script src="lab-bridge.js"></script>
+<script src="scenes.js"></script>
+<script src="visual.js"></script>
+<script src="settings.js"></script>
+<script src="lab.js"></script>
+</body></html>
