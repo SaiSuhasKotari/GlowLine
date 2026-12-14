@@ -20,6 +20,14 @@ services:
       - "27017:27017"
     volumes:
       - glowline-mongo:/data/db
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - glowline-redis:/data
 volumes:
   glowline-postgres:
   glowline-mongo:
+  glowline-redis:

@@ -8,7 +8,13 @@
     "dev:web": "vite client --config client/vite.config.js --configLoader runner",
     "preview:web": "vite client --config client/vite.config.js --configLoader runner --mode preview",
     "build": "vite build client --config client/vite.config.js",
-    "start": "node api/server.js"
+    "start": "node api/server.js",
+    "test:unit": "node --test api/tests/*.unit.test.js",
+    "test:api": "node --test api/tests/*.integration.test.js",
+    "test": "npm run test:unit && npm run test:api"
+  },
+  "allowScripts": {
+    "esbuild": true
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -21,6 +27,7 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.9.4",
+    "sequelize": "^6.37.8",
     "zod": "^4.1.12"
   },
   "devDependencies": {

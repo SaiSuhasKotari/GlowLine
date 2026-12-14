@@ -13,6 +13,7 @@ const presetSchema = new mongoose.Schema({
   projectId: { type: String, required: true, index: true },
   name: { type: String, required: true, trim: true, minlength: 2, maxlength: 60 },
   prompt: { type: String, required: true, maxlength: 500 },
+  coverImageId: { type: String, match: /^[0-9a-f-]{36}$/i },
   config: { type: sceneConfigSchema, required: true }
 }, { timestamps: true, strict: 'throw' });
 

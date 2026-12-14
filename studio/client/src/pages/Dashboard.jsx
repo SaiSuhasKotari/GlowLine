@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { api } from '../api.js';
+import { api, isPreview, realtimeUrl } from '../api.js';
 import { EmptyState, Loading, Panel, SectionTitle } from '../components/UI.jsx';
 
 const shortDate = value => new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(new Date(value));
@@ -8,12 +8,36 @@ const shortDate = value => new Intl.DateTimeFormat('en', { month: 'short', day: 
 export default function Dashboard() {
   const [projects, setProjects] = useState(null);
   const [error, setError] = useState('');
+  const [liveState, setLiveState] = useState('Sign in to enable live updates');
+  const [events, setEvents] = useState([]);
+  const [usage, setUsage] = useState(null);
   useEffect(() => {
     const controller = new AbortController();
     api.projects({ signal: controller.signal }).then(({ projects }) => setProjects(projects)).catch(err => {
       if (err.name !== 'AbortError') setError(err.message);
     });
     return () => controller.abort();
+  }, []);
+  useEffect(() => {
+    let socket, retry, stopped = false, delay = 1000;
+    const token = localStorage.getItem('glowline-token');
+    if (!token || isPreview) return;
+    function connect() {
+      if (stopped) return;
+      socket = new WebSocket(realtimeUrl(), ['glowline', `jwt.${token}`]);
+      socket.onopen = () => { delay = 1000; setLiveState('Connected'); };
+      socket.onmessage = event => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.type !== 'connected') setEvents(items => [{ ...data, id: `${data.type}-${data.at}` }, ...items].slice(0, 4));
+        } catch { /* Ignore malformed server events. */ }
+      };
+      socket.onerror = () => socket.close();
+      socket.onclose = () => { setLiveState('Reconnecting'); retry = setTimeout(connect, delay); delay = Math.min(15_000, delay * 2); };
+    }
+    connect();
+    api.usage().then(result => setUsage(result.usage)).catch(() => {});
+    return () => { stopped = true; clearTimeout(retry); socket?.close(); };
   }, []);
 
   const totalSessions = (projects || []).reduce((sum, project) => sum + project.sessionCount, 0);
@@ -37,5 +61,13 @@ export default function Dashboard() {
       </Panel>
       <Panel className="architecture-card"><div className="panel-heading"><div><div className="eyebrow">BUILT FOR THE RUBRIC</div><h2>One project, clear layers.</h2></div><span className="diagram-badge">SYSTEM MAP</span></div><div className="architecture-flow"><div className="flow-node front"><i>◫</i><b>React Studio</b><small>Pages · state · data fetching</small></div><span className="flow-arrow">↓</span><div className="flow-node api-node"><i>⌘</i><b>REST API</b><small>Validation · middleware · AI</small></div><div className="db-row"><div className="flow-node db-node"><i>◈</i><b>Postgres</b><small>Projects · sessions</small></div><div className="flow-node db-node mongo"><i>◇</i><b>MongoDB</b><small>Flexible presets</small></div></div></div><Link to="/architecture" className="text-link map-link">Explore the project map <span>→</span></Link></Panel>
     </div>
+    <Panel className="full-panel" style={{ marginTop: 22 }}>
+      <div className="panel-heading"><div><div className="eyebrow">LIVE SYSTEMS</div><h2>Connected features</h2></div><span className="diagram-badge">{liveState.toUpperCase()}</span></div>
+      <div className="stats-row" style={{ marginBottom: 0 }}>
+        <div className="stat-card"><span className="stat-icon mint">↯</span><div><small>REAL-TIME UPDATES</small><strong style={{ fontSize: 18 }}>{liveState}</strong><span className="stat-note">WebSocket project activity</span></div></div>
+        <div className="stat-card"><span className="stat-icon amber">$</span><div><small>AI USAGE · ADMIN VIEW</small><strong style={{ fontSize: 18 }}>{usage ? `$${Number(usage.estimatedUsd).toFixed(4)}` : '—'}</strong><span className="stat-note">Estimated cost · {usage?.requests || 0} requests</span></div></div>
+      </div>
+      {events.length > 0 && <div style={{ marginTop: 18, display: 'grid', gap: 8 }}>{events.map(item => <div key={item.id} className="notice notice-info">{item.type === 'project.created' ? `New project: ${item.project?.name}` : `Listening session added: ${item.title || 'Session'}`}</div>)}</div>}
+    </Panel>
   </>;
 }

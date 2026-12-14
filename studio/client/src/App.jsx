@@ -5,9 +5,10 @@ import Projects from './pages/Projects.jsx';
 import ProjectDetail from './pages/ProjectDetail.jsx';
 import Presets from './pages/Presets.jsx';
 import Architecture from './pages/Architecture.jsx';
+import Auth from './pages/Auth.jsx';
 
 export default function App() {
-  return <Routes><Route element={<Layout />}>
+  return <Routes><Route path="/login" element={<Auth />} /><Route element={<Layout />}>
     <Route index element={<Dashboard />} />
     <Route path="projects" element={<Projects />} />
     <Route path="projects/:projectId" element={<ProjectDetail />} />

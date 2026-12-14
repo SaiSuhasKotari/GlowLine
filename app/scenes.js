@@ -911,14 +911,31 @@
     return {
       draw(f) {
         const { ctx, lines, li, t } = f; const D = dims(f, 0.042), b = D.b, cx = b.x + b.w * 0.5, cy = b.y + b.h * 0.52, R = D.unit * 0.27 * f.opts.spread;
-        ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 40; ctx.fillStyle = '#0b0a0f'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill(); ctx.restore();
-        for (let r = R * 0.36; r < R * 0.97; r += R * 0.045) { ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke(); }
+        // Polished record body and grooves: the rotating specular arc gives the vinyl a visible sense of motion.
+        ctx.save(); ctx.shadowColor = rgba(f.accent, 0.2 + f.pulse * 0.18); ctx.shadowBlur = 34 + f.pulse * 18;
+        const body = ctx.createRadialGradient(cx - R * .18, cy - R * .2, R * .08, cx, cy, R);
+        body.addColorStop(0, '#27232d'); body.addColorStop(.62, '#111016'); body.addColorStop(1, '#050507');
+        ctx.fillStyle = body; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill(); ctx.restore();
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 1.8);
+        for (let i = 0; i < 17; i++) {
+          const r = R * (.38 + i * .034), alpha = .025 + (i % 3) * .012;
+          ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.strokeStyle = `rgba(230,224,255,${alpha})`; ctx.lineWidth = i % 4 === 0 ? 1.4 : .7; ctx.stroke();
+        }
+        const sheen = ctx.createLinearGradient(-R, -R * .2, R, R * .2);
+        sheen.addColorStop(0, 'rgba(255,255,255,0)'); sheen.addColorStop(.45, rgba(f.accent, .03 + f.pulse * .06)); sheen.addColorStop(.5, 'rgba(255,255,255,.13)'); sheen.addColorStop(.56, rgba(f.accent, .04)); sheen.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sheen; ctx.beginPath(); ctx.arc(0, 0, R * .96, 0, TAU); ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = rgba(f.accent, .26 + f.pulse * .35); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, R * 1.01, 0, TAU); ctx.stroke();
         const spin = t * 1.8;
-        ctx.strokeStyle = rgba(f.star, 0.12); ctx.lineWidth = R * 0.5; ctx.beginPath(); ctx.arc(cx, cy, R * 0.68, spin, spin + 0.5); ctx.stroke();
-        const lg = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.32); lg.addColorStop(0, rgbaMix(f.accent, '#ffffff', 0.25, 1)); lg.addColorStop(1, rgba(f.accent, 1));
-        ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(cx, cy, R * 0.32 * (1 + f.pulse * 0.04), 0, TAU); ctx.fill();
-        ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R * 0.22, spin, spin + 2.2); ctx.stroke();
-        dot(ctx, cx, cy, R * 0.03, '#0b0a0f', 1);
+        ctx.strokeStyle = rgba(f.accent, 0.36 + f.pulse * .3); ctx.lineWidth = R * 0.025; ctx.beginPath(); ctx.arc(cx, cy, R * 0.71, spin, spin + 0.72); ctx.stroke();
+        const labelR = R * .31, lg = ctx.createRadialGradient(cx - labelR * .25, cy - labelR * .35, 0, cx, cy, labelR);
+        lg.addColorStop(0, '#fff0bd'); lg.addColorStop(.2, f.accent); lg.addColorStop(.72, rgbaMix(f.accent, '#30234e', .44, 1)); lg.addColorStop(1, '#16131c');
+        ctx.save(); ctx.shadowColor = rgba(f.accent, .8); ctx.shadowBlur = 14 + f.pulse * 15; ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(cx, cy, labelR * (1 + f.pulse * .025), 0, TAU); ctx.fill(); ctx.restore();
+        ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, labelR * .82, 0, TAU); ctx.stroke();
+        ctx.fillStyle = 'rgba(18,14,24,.82)'; ctx.font = `700 ${Math.max(8, D.size * .21)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('SIDE A', cx, cy - labelR * .23);
+        ctx.font = `600 ${Math.max(6, D.size * .12)}px system-ui`; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillText('GLOWLINE · 33 RPM', cx, cy + labelR * .24);
+        ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, labelR * .58, spin, spin + 2.2); ctx.stroke();
+        dot(ctx, cx, cy, R * 0.025, '#09080c', 1); ring(ctx, cx, cy, labelR * (1.12 + f.pulse * .05), f.accent, .22 + f.pulse * .24);
         let target = null;
         lineSwap(f, (gi, A, k, cur) => {
           const ws = lines[gi].words, n = ws.length;

@@ -18,12 +18,18 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: package-lock.json
 
+      - name: Use npm 11 for install-script policy
+        run: npm install --global npm@11
+
       - name: Install dependencies
         run: npm ci
+
+      - name: Ensure Electron runtime is present
+        run: node node_modules/electron/install.js
 
       - name: Build Windows installer
         run: npm run build:installer

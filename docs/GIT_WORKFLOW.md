@@ -1,5 +1,26 @@
 # Git workflow
 
+## Update the existing GitHub repository
+
+Keep the existing repository's `.git` folder. Extract the new source ZIP, copy its project files into the folder you already cloned for `GlowLine`, and allow files to be replaced. Do not copy `.git`, `node_modules`, `dist`, or `installer-output` from another folder. Then run this from the existing repository folder:
+
+```bash
+git status --short
+git diff --check
+git add -A
+git commit -m "feat: integrate coursework features"
+git push origin main
+```
+
+After the source push succeeds, the new installer workflow can be triggered with the version tag that matches `package.json`:
+
+```bash
+git tag v1.2.0
+git push origin v1.2.0
+```
+
+Check **GitHub → Actions** for a successful build, then check **Releases** for the setup file. Do not reuse the existing `v1.1.0` tag.
+
 Use a short feature branch for each visible change. Keep local secrets and generated build output out of commits.
 
 ```bash

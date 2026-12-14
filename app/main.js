@@ -48,7 +48,10 @@ function snapshot() {
   return { settings, np, art, lyrics, audioStatus, helperStatus, stageOpen: !!stageWin, platform: process.platform,
     version: app.getVersion(), displays: screen.getAllDisplays().map((d, i) => ({ id: String(d.id), label: `Display ${i + 1} · ${d.size.width}×${d.size.height}${d.id === screen.getPrimaryDisplay().id ? ' (main)' : ''}` })) };
 }
-const playing = () => !np.none && np.status === 'Playing';
+const PLAYING_STATE_MAX_AGE_MS = 3_500;
+const playing = () => !np.none && np.status === 'Playing'
+  && Date.now() - (np.receivedAt || 0) <= PLAYING_STATE_MAX_AGE_MS
+  && Core.isAllowed(np.app, settings.behavior.sources);
 
 /* ---------------- now-playing helper ---------------- */
 let helper = null;
@@ -65,6 +68,9 @@ function startHelper() {
   helper.stderr.on('data', d => console.error('[helper]', String(d)));
   helper.on('exit', code => {
     helper = null;
+    np = { none: true };
+    broadcast('np', np);
+    updateAwake(); updateTray();
     if (!quitting) { helperStatus = { ok: false, message: 'Song detection stopped. Restarting…' }; broadcast('status', snapshot()); setTimeout(startHelper, 3000); }
   });
 }
@@ -90,6 +96,16 @@ function media(cmd) {
 function sendFilter() {
   media('filter ' + Core.sourceFilter(settings.behavior.sources));
 }
+
+// Windows media sessions normally report every second. If reports stop or a player closes,
+// clear the session so system audio from another app cannot keep GlowLine active.
+setInterval(() => {
+  if (!np.none && Date.now() - (np.receivedAt || 0) > PLAYING_STATE_MAX_AGE_MS) {
+    np = { none: true };
+    broadcast('np', np);
+    updateAwake(); updateTray();
+  }
+}, 1_000).unref?.();
 
 function onTrackChange() {
   if (settings.behavior.shuffle) {

@@ -1,5 +1,12 @@
 const query = new URLSearchParams(window.location.search);
 export const isPreview = import.meta.env.VITE_PREVIEW_MODE === 'true' || query.get('preview') === '1';
+export const apiBase = import.meta.env.VITE_API_BASE_URL || '/api';
+export function realtimeUrl() {
+  const url = new URL(apiBase, window.location.href);
+  url.pathname = `${url.pathname.replace(/\/$/, '')}/live`;
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  return url.toString();
+}
 
 const demoProjectId = 'a31b10b9-f6cb-49e0-b64f-59a486d24193';
 const demoProjects = [{
@@ -21,14 +28,16 @@ const demoSessions = [
   { id: 's-1', title: 'Golden', artist: 'Jill Scott', musicSource: 'spotify', playedAt: '2026-12-09T20:12:00.000Z' },
   { id: 's-2', title: 'Weightless', artist: 'Arlo Parks', musicSource: 'apple', playedAt: '2026-12-08T21:45:00.000Z' }
 ];
+const demoKnowledge = [];
 
 // The returned methods close over one request function. Preview mode keeps this UI usable without a database.
 export function createApiClient(baseUrl = '/api') {
   async function request(path, options = {}) {
     if (isPreview) return previewRequest(path, options);
+    const token = localStorage.getItem('glowline-token');
     const response = await fetch(`${baseUrl}${path}`, {
       ...options,
-      headers: { 'Content-Type': 'application/json', ...options.headers },
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers },
       body: options.body && typeof options.body !== 'string' ? JSON.stringify(options.body) : options.body
     });
     const payload = response.status === 204 ? null : await response.json().catch(() => null);
@@ -38,11 +47,17 @@ export function createApiClient(baseUrl = '/api') {
       error.code = payload?.error?.code;
       throw error;
     }
+    if ((path === '/auth/login' || path === '/auth/register') && payload?.token) localStorage.setItem('glowline-token', payload.token);
     return payload;
   }
 
   return {
     health: () => request('/health'),
+    login: input => request('/auth/login', { method: 'POST', body: input }),
+    register: input => request('/auth/register', { method: 'POST', body: input }),
+    logout: () => localStorage.removeItem('glowline-token'),
+    me: () => request('/auth/me'),
+    usage: () => request('/admin/usage'),
     projects: options => request('/projects', options),
     project: id => request(`/projects/${encodeURIComponent(id)}`),
     createProject: input => request('/projects', { method: 'POST', body: input }),
@@ -51,11 +66,53 @@ export function createApiClient(baseUrl = '/api') {
     createPreset: input => request('/presets', { method: 'POST', body: input }),
     updatePreset: (id, patch) => request(`/presets/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch }),
     deletePreset: id => request(`/presets/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-    generatePreset: input => request('/ai/presets/generate', { method: 'POST', body: input })
+    generatePreset: input => request('/ai/presets/generate', { method: 'POST', body: input }),
+    addKnowledge: input => request('/knowledge', { method: 'POST', body: input }),
+    searchKnowledge: (query, limit = 5) => request(`/knowledge/search?query=${encodeURIComponent(query)}&limit=${limit}`),
+    streamPreset: (input, onDelta = () => {}) => streamRequest('/ai/presets/stream', input, onDelta),
+    uploadImage: file => uploadRequest(file)
   };
 }
 
-export const api = createApiClient();
+export const api = createApiClient(apiBase);
+
+async function streamRequest(path, body, onDelta) {
+  if (isPreview) return previewRequest('/ai/presets/generate', { method: 'POST', body });
+  const response = await fetch(`${apiBase}${path}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...(localStorage.getItem('glowline-token') ? { Authorization: `Bearer ${localStorage.getItem('glowline-token')}` } : {}) },
+    body: JSON.stringify(body)
+  });
+  if (!response.ok) { const payload = await response.json().catch(() => null); throw new Error(payload?.error?.message || `Request failed (${response.status}).`); }
+  const reader = response.body.getReader(), decoder = new TextDecoder();
+  let buffer = '', suggestion = null;
+  while (true) {
+    const { done, value } = await reader.read(); buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+    const blocks = buffer.split('\n\n'); buffer = blocks.pop() || '';
+    for (const block of blocks) {
+      const event = block.match(/^event:\s*(.+)$/m)?.[1];
+      const dataText = block.match(/^data:\s*(.+)$/m)?.[1];
+      if (!dataText) continue;
+      const data = JSON.parse(dataText);
+      if (event === 'delta') onDelta(data.delta || '');
+      if (event === 'complete') suggestion = data.suggestion;
+      if (event === 'error') throw new Error(data.error || 'Streaming generation failed.');
+    }
+    if (done) break;
+  }
+  if (!suggestion) throw new Error('The streamed response ended before it returned a preset.');
+  return { suggestion };
+}
+
+async function uploadRequest(file) {
+  if (isPreview) return { file: { id: `preview-${Date.now()}`, originalName: file.name, mimeType: file.type, byteSize: file.size } };
+  const token = localStorage.getItem('glowline-token');
+  const response = await fetch(`${apiBase}/uploads?name=${encodeURIComponent(file.name)}`, {
+    method: 'POST', headers: { 'Content-Type': file.type, ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: file
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(payload?.error?.message || `Upload failed (${response.status}).`);
+  return payload;
+}
 
 async function previewRequest(path, options) {
   await new Promise(resolve => setTimeout(resolve, 180));
@@ -102,6 +159,17 @@ async function previewRequest(path, options) {
       style, motion: /steady|calm|quiet/.test(prompt) ? 'steady' : 'beat', color, intensity: 0.7,
       rationale: 'Preview suggestion based on the color and mood in your brief.'
     } } };
+  }
+  if (path === '/knowledge' && method === 'POST') {
+    const document = { id: `preview-${crypto.randomUUID()}`, ...body, createdAt: new Date().toISOString() };
+    demoKnowledge.unshift(document); return { document };
+  }
+  if (path.startsWith('/knowledge/search') && method === 'GET') {
+    const params = new URLSearchParams(path.split('?')[1] || '');
+    const terms = (params.get('query') || '').toLowerCase().split(/\W+/).filter(Boolean);
+    const results = demoKnowledge.map(item => ({ ...item, score: terms.filter(term => item.content.toLowerCase().includes(term)).length / Math.max(1, terms.length) }))
+      .filter(item => item.score > 0).sort((a, b) => b.score - a.score).slice(0, Number(params.get('limit') || 5));
+    return { results };
   }
   throw previewError(404, 'Preview endpoint not found.');
 }

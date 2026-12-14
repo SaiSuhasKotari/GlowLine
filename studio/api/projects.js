@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { pool } from './db/postgres.js';
+import { redisCache } from './db/redis-cache.js';
+import { sequelize, Project, ProjectEvent, ListeningSession } from './db/orm.js';
+import { publish } from './realtime.js';
 
 export async function listProjects(ownerId) {
+  const cacheKey = `projects:${ownerId}`;
+  const cached = await redisCache.get(cacheKey);
+  if (cached) return cached;
   const { rows } = await pool.query(
     `SELECT p.id, p.name, p.description, p.created_at AS "createdAt",
             COUNT(s.id)::int AS "sessionCount"
@@ -10,6 +16,7 @@ export async function listProjects(ownerId) {
       WHERE p.owner_id = $1
       GROUP BY p.id
       ORDER BY p.updated_at DESC`, [ownerId]);
+  await redisCache.set(cacheKey, rows, 30);
   return rows;
 }
 
@@ -30,22 +37,28 @@ export async function getProject(ownerId, projectId) {
 
 export async function createProject(ownerId, input) {
   const id = randomUUID();
-  const { rows } = await pool.query(
-    `INSERT INTO projects (id, owner_id, name, description)
-     VALUES ($1, $2, $3, $4)
-     RETURNING id, name, description, created_at AS "createdAt"`,
-    [id, ownerId, input.name, input.description]);
-  return { ...rows[0], sessionCount: 0 };
+  const project = await sequelize.transaction(async transaction => {
+    const created = await Project.create({ id, ownerId, name: input.name, description: input.description }, { transaction });
+    await ProjectEvent.create({ projectId: id, actorId: ownerId, eventType: 'project.created', details: { name: input.name } }, { transaction });
+    return created.toJSON();
+  });
+  await redisCache.del(`projects:${ownerId}`);
+  publish(ownerId, { type: 'project.created', project: { id: project.id, name: project.name } });
+  return { id: project.id, name: project.name, description: project.description, createdAt: project.createdAt, sessionCount: 0 };
 }
 
 export async function createSession(ownerId, projectId, input) {
-  const project = await pool.query('SELECT id FROM projects WHERE id = $1 AND owner_id = $2', [projectId, ownerId]);
-  if (!project.rowCount) return null;
   const id = randomUUID();
-  const { rows } = await pool.query(
-    `INSERT INTO listening_sessions (id, project_id, title, artist, music_source)
-     VALUES ($1, $2, $3, $4, $5)
-     RETURNING id, title, artist, music_source AS "musicSource", played_at AS "playedAt"`,
-    [id, projectId, input.title, input.artist, input.musicSource]);
-  return rows[0];
+  const created = await sequelize.transaction(async transaction => {
+    const project = await Project.findOne({ where: { id: projectId, ownerId }, transaction, lock: transaction.LOCK.UPDATE });
+    if (!project) return null;
+    const session = await ListeningSession.create({ id, projectId, title: input.title, artist: input.artist, musicSource: input.musicSource }, { transaction });
+    await project.update({ updatedAt: new Date() }, { transaction });
+    await ProjectEvent.create({ projectId, actorId: ownerId, eventType: 'session.created', details: { title: input.title, source: input.musicSource } }, { transaction });
+    return session.toJSON();
+  });
+  if (!created) return null;
+  await redisCache.del(`projects:${ownerId}`);
+  publish(ownerId, { type: 'session.created', projectId, title: created.title, musicSource: created.musicSource });
+  return { id: created.id, title: created.title, artist: created.artist, musicSource: created.musicSource, playedAt: created.playedAt };
 }

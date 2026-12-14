@@ -10,6 +10,7 @@ studio/api/.env
 studio/.env
 studio/.env.*
 !studio/.env.example
+studio/uploads/
 
 # Built app and zips (made by npm run build)
 dist/
