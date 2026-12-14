@@ -14,8 +14,7 @@ async function main() {
     electronVersion: '38.2.0',
     name: 'Glowline',
     executableName: 'Glowline',
-    appVersion: '1.1.0',
-    electronZipDir: path.join(root, '..', 'build-cache'),
+    appVersion: require(path.join(root, 'app', 'package.json')).version,
     icon: path.join(__dirname, 'icon.ico'),
     asar: false,
     win32metadata: {
