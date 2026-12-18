@@ -11,6 +11,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sequelize } from './db/orm.js';
 import { attachRealtime } from './realtime.js';
+import { stripeWebhook } from './billing.js';
+import { renderAbout } from './ssr.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 8787);
@@ -20,7 +22,9 @@ app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(helmet());
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
+app.post('/api/billing/webhook', express.raw({ type: 'application/json', limit: '256kb' }), stripeWebhook);
 app.use(express.json({ limit: '32kb' }));
+app.get('/about-studio', (_req, res) => res.type('html').send(renderAbout()));
 app.use(createRequestLogger('glowline-studio-api'));
 app.use('/api', router);
 app.use(express.static(path.join(here, '../client/dist')));

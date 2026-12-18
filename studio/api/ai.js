@@ -10,7 +10,7 @@ const presetJsonSchema = {
     config: {
       type: 'object',
       properties: {
-        style: { type: 'string', enum: ['aurora', 'orbit', 'comet', 'breathe'] },
+        style: { type: 'string', enum: ['aurora', 'orbit', 'comet', 'breathe', 'lightning', 'plasma', 'storm'] },
         motion: { type: 'string', enum: ['beat', 'steady'] },
         color: { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' },
         intensity: { type: 'number', minimum: 0.2, maximum: 1 },

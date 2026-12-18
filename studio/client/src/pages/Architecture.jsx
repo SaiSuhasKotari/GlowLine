@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { api, isPreview } from '../api.js';
 import { Panel, SectionTitle } from '../components/UI.jsx';
 
 const coverage = [
@@ -20,11 +22,34 @@ const requestFlow = [
 ];
 
 export default function Architecture() {
+  const [billingMessage, setBillingMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function checkout() {
+    setBusy(true); setBillingMessage('');
+    try {
+      const { url } = await api.checkout();
+      window.location.assign(url);
+    } catch (error) { setBillingMessage(error.message); }
+    finally { setBusy(false); }
+  }
+  async function paymentStatus() {
+    setBusy(true); setBillingMessage('');
+    try {
+      const { checkouts } = await api.billingStatus();
+      setBillingMessage(checkouts.length ? checkouts.map(c => c.status + ' · ' + new Date(c.created_at).toLocaleDateString()).join(' | ') : 'No checkouts yet.');
+    } catch (error) { setBillingMessage(error.message); }
+    finally { setBusy(false); }
+  }
   return <>
     <SectionTitle eyebrow="PROJECT MAP / RUBRIC GUIDE" title="A clear path through the stack." description="GlowLine Studio connects one real feature across the frontend, API, databases, and AI service." />
     <Panel className="flow-panel"><div className="panel-heading"><div><div className="eyebrow">SYSTEM DESIGN</div><h2>From a creative brief to a saved scene.</h2></div><span className="diagram-badge">5 STEPS</span></div><div className="request-flow">{requestFlow.map(([number, title, detail], index) => <div className="flow-step" key={number}><span className="flow-number">{number}</span><div><h3>{title}</h3><p>{detail}</p></div>{index < requestFlow.length - 1 && <span className="flow-chevron">→</span>}</div>)}</div></Panel>
     <div className="architecture-title"><div className="eyebrow">RUBRIC COVERAGE</div><h2>Concepts with a home in the project.</h2><p>The detailed evidence list is also in <code>docs/RUBRIC_MAP.md</code>.</p></div>
     <div className="coverage-grid">{coverage.map((item, index) => <Panel className="coverage-card" key={item.title}><div className={`coverage-icon ${item.tone}`}>{['◫', '⌘', '▤', '◇', '✦', '♙', '↯', '⌑'][index]}</div><span className="coverage-number">0{index + 1}</span><h3>{item.title}</h3><p>{item.text}</p></Panel>)}</div>
+    {!isPreview && <Panel className="full-panel"><div className="eyebrow">OPTIONAL STRIPE INTEGRATION</div><h2>Support GlowLine</h2>
+      <p>Signed-in owners can open the configured Stripe Checkout page. Use test-mode keys for coursework.</p>
+      <button disabled={busy} onClick={checkout}>Open checkout</button> <button disabled={busy} onClick={paymentStatus}>View payment status</button>
+      {billingMessage && <p role="status">{billingMessage}</p>}
+    </Panel>}
     <Panel className="design-principle"><span className="principle-icon">✧</span><div><div className="eyebrow">DESIGN DECISION</div><h2>Each technology has a job.</h2><p>SQL models things that relate to each other. MongoDB holds flexible preset settings. The language model proposes a scene, while deterministic validation and the user decide what gets saved.</p></div></Panel>
   </>;
 }

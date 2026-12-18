@@ -11,6 +11,7 @@ import { createUser, findUserByEmail } from './db/postgres.js';
 import { addKnowledge, retrievePromptReferences, searchKnowledge } from './knowledge.js';
 import { authenticate, createRateLimiter, hashPassword, issueToken, requireRole, verifyPassword } from './security.js';
 import { getAiUsage } from './usage.js';
+import { createCheckout } from './billing.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -103,6 +104,26 @@ router.post('/projects/:projectId/sessions', asyncRoute(async (req, res) => {
   const session = await createSession(ownerId(req), projectId, input);
   if (!session) throw new ApiError(404, 'PROJECT_NOT_FOUND', 'That GlowLine project was not found.');
   res.status(201).json({ session });
+}));
+
+router.post('/billing/checkout', authenticate, asyncRoute(async (req, res) => {
+  if (req.auth.role === 'viewer') throw new ApiError(403, 'FORBIDDEN', 'Your account cannot start checkout.');
+  res.status(201).json(await createCheckout(req.auth.sub));
+}));
+
+router.get('/billing/status', authenticate, asyncRoute(async (req, res) => {
+  const { rows } = await pool.query('SELECT status, created_at, paid_at FROM studio_checkouts WHERE owner_id = $1 ORDER BY created_at DESC LIMIT 10', [req.auth.sub]);
+  res.json({ checkouts: rows });
+}));
+
+router.get('/presets/stats', asyncRoute(async (req, res) => {
+  const projectId = req.query.projectId ? z.string().uuid().parse(req.query.projectId) : null;
+  const match = { ownerId: ownerId(req), ...(projectId ? { projectId } : {}) };
+  const stats = await Preset.aggregate([
+    { $match: match }, { $group: { _id: '$config.style', count: { $sum: 1 }, averageIntensity: { $avg: '$config.intensity' } } },
+    { $sort: { count: -1, _id: 1 } }
+  ]);
+  res.json({ stats: stats.map(row => ({ style: row._id, count: row.count, averageIntensity: row.averageIntensity })) });
 }));
 
 router.get('/presets', asyncRoute(async (req, res) => {

@@ -58,6 +58,9 @@ export function createApiClient(baseUrl = '/api') {
     logout: () => localStorage.removeItem('glowline-token'),
     me: () => request('/auth/me'),
     usage: () => request('/admin/usage'),
+    presetStats: id => request('/presets/stats' + (id ? '?projectId=' + encodeURIComponent(id) : '')),
+    checkout: () => request('/billing/checkout', { method: 'POST' }),
+    billingStatus: () => request('/billing/status'),
     projects: options => request('/projects', options),
     project: id => request(`/projects/${encodeURIComponent(id)}`),
     createProject: input => request('/projects', { method: 'POST', body: input }),
@@ -132,6 +135,16 @@ async function previewRequest(path, options) {
     const session = { id: crypto.randomUUID(), ...body, playedAt: new Date().toISOString() };
     demoSessions.unshift(session); demoProjects[0].sessionCount += 1; return { session };
   }
+  if (path.startsWith('/presets/stats') && method === 'GET') {
+    const projectId = new URLSearchParams(path.split('?')[1] || '').get('projectId');
+    const groups = new Map();
+    for (const p of demoPresets.filter(p => !projectId || p.projectId === projectId)) {
+      const g = groups.get(p.config.style) || { style: p.config.style, count: 0, total: 0 };
+      g.count++; g.total += p.config.intensity; groups.set(g.style, g);
+    }
+    return { stats: [...groups.values()].map(g => ({ style: g.style, count: g.count, averageIntensity: g.total / g.count })) };
+  }
+  if (path.startsWith('/billing/')) throw previewError(503, 'Checkout is unavailable in preview mode.');
   if (path.startsWith('/presets') && method === 'GET') {
     const projectId = new URLSearchParams(path.split('?')[1] || '').get('projectId');
     return { presets: demoPresets.filter(item => !projectId || item.projectId === projectId).map(item => ({ ...item })) };
@@ -154,7 +167,7 @@ async function previewRequest(path, options) {
   if (path === '/ai/presets/generate' && method === 'POST') {
     const prompt = body.prompt.toLowerCase();
     const color = /blue|cool|night/.test(prompt) ? '#7896FF' : /green|garden|fresh/.test(prompt) ? '#91C98A' : '#F2A65A';
-    const style = /orbit|space|star/.test(prompt) ? 'orbit' : /comet|fast|energy/.test(prompt) ? 'comet' : /breathe|calm|quiet/.test(prompt) ? 'breathe' : 'aurora';
+    const style = /lightning|electric/.test(prompt) ? 'lightning' : /plasma/.test(prompt) ? 'plasma' : /storm/.test(prompt) ? 'storm' : /orbit|space|star/.test(prompt) ? 'orbit' : /comet|fast|energy/.test(prompt) ? 'comet' : /breathe|calm|quiet/.test(prompt) ? 'breathe' : 'aurora';
     return { suggestion: { name: 'New light', prompt: body.prompt, config: {
       style, motion: /steady|calm|quiet/.test(prompt) ? 'steady' : 'beat', color, intensity: 0.7,
       rationale: 'Preview suggestion based on the color and mood in your brief.'

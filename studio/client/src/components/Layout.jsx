@@ -25,7 +25,7 @@ export default function Layout() {
       <div className="brand"><span className="brand-mark">G</span><span>GlowLine<small>STUDIO</small></span></div>
       <div className="workspace-pill"><span className="workspace-dot" /> Personal workspace <span className="chevron">⌄</span></div>
       <div className="nav-caption">WORKSPACE</div>
-      <nav className="nav-links">{links.map(link => <NavLink key={link.to} to={link.to} end={link.end} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}><span className="nav-icon">{link.icon}</span>{link.label}</NavLink>)}</nav>
+      <nav className="nav-links">{links.map(link => <NavLink key={link.to} to={link.to} end={link.end} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}><span className="nav-icon">{link.icon}</span>{link.label}</NavLink>)}{!isPreview && <a className="nav-link" href="/about-studio"><span className="nav-icon">◈</span>Server-rendered guide</a>}</nav>
       <div className="sidebar-bottom">
         <div className={`connection-card connection-${health}`}><span className="connection-dot" /><div><b>{health === 'ok' ? 'Systems connected' : health === 'offline' ? 'API unavailable' : 'Checking services'}</b><small>{isPreview ? 'Interactive preview mode' : 'PostgreSQL · MongoDB'}</small></div></div>
         {authRequired && <div className="profile"><span className="avatar">G</span><span><b>{signedIn ? 'Signed in' : 'Guest workspace'}</b><small>{signedIn ? 'Account protected' : 'Sign in to continue'}</small></span>{signedIn ? <button className="more" onClick={() => { api.logout(); setSignedIn(false); window.location.reload(); }}>Sign out</button> : <Link className="more" to="/login">Sign in</Link>}</div>}

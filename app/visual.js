@@ -75,7 +75,7 @@
         <div class="gl-lyrics"></div><canvas class="gl-scene"></canvas>
         <div class="gl-card"><img alt=""><div class="txt"><div class="t"></div><div class="a"></div></div></div>
         <div class="gl-clock"></div>
-        <div class="gl-rim"></div>
+        <div class="gl-rim"></div><canvas class="gl-electric" aria-hidden="true"></canvas>
         <div class="gl-float"></div>
         <div class="gl-controls">
           <button data-c="prev" aria-label="Previous track"><svg viewBox="0 0 24 24">${ICONS.prev}</svg></button>
@@ -84,7 +84,7 @@
           <span class="hint">Esc to exit</span>
         </div>`;
       const q = s => root.querySelector(s);
-      this.el = { scene: q('.gl-scene'), bgImg: q('.gl-bg img'), big: q('.gl-big'), lyrics: q('.gl-lyrics'), cardImg: q('.gl-card img'), title: q('.gl-card .t'),
+      this.el = { electric: q('.gl-electric'), scene: q('.gl-scene'), bgImg: q('.gl-bg img'), big: q('.gl-big'), lyrics: q('.gl-lyrics'), cardImg: q('.gl-card img'), title: q('.gl-card .t'),
         artist: q('.gl-card .a'), clock: q('.gl-clock'), float: q('.gl-float'), controls: q('.gl-controls'), playSvg: q('.gl-controls .play svg') };
       if (mode === 'overlay') this.el.lyrics.hidden = true;
       this.el.controls.addEventListener('click', e => { const b = e.target.closest('button'); if (b) this.media(b.dataset.c); });
@@ -328,6 +328,12 @@
       r.setProperty('--mix', (50 + 50 * Math.sin(this.phase)).toFixed(1) + '%');
       r.setProperty('--thick', (G.thickness * scale).toFixed(2) + 'px');
       r.setProperty('--blur', (G.spread * scale).toFixed(2) + 'px');
+      window.GlowElectric?.draw(this.el.electric, {
+        style: effectsActive && G.motion !== 'off' ? G.style : null,
+        width: this.root.clientWidth, height: this.root.clientHeight,
+        time: this.phase, pulse: G.motion === 'beat' ? pulse : 0,
+        colors: this.cols, scale, thickness: G.thickness, brightness: Math.min(1.5, glow * this.fade)
+      });
       if (effectsActive) this.drawScene(t, dt, pulse, level, bands);
       else if (this.sceneDrawn) { this.sceneX.setTransform(1, 0, 0, 1, 0, 0); this.sceneX.clearRect(0, 0, this.el.scene.width, this.el.scene.height); this.sceneDrawn = false; }
       requestAnimationFrame(x => this.frame(x));

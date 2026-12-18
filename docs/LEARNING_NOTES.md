@@ -34,3 +34,7 @@ Production Studio code uses imports and explicit declarations for readability; i
 - Pages use `useState` for form, loading, error, and fetched data.
 - `useEffect` starts reads when a route mounts or its project ID changes; cleanup ignores late results after navigation.
 - `BrowserRouter`, `Routes`, and `Route` implement client-side navigation without reloading the document.
+
+## Hoisting and the temporal dead zone
+
+A function declaration can be called before its declaration appears in the same scope. A let or const binding cannot be accessed before initialization. In billing.js, createCheckout can call the checkoutOrigin helper declared below it. The example above demonstrates the same rule.

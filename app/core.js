@@ -28,7 +28,7 @@
   const ANIMS = [['pop', 'Pop'], ['rise', 'Rise'], ['zoom', 'Zoom'], ['focus', 'Focus'], ['slide', 'Slide'], ['swing', 'Flip'],
     ['bounce', 'Bounce'], ['wave', 'Wave'], ['type', 'Typewriter'], ['scatter', 'Scatter'], ['flicker', 'Neon'], ['glitch', 'Glitch'], ['none', 'None']];
   const LETTER_ANIMS = ['wave', 'type', 'scatter'];
-  const GLOWS = [['orbit', 'Orbit'], ['comet', 'Comet'], ['breathe', 'Breathe'], ['split', 'Split'], ['aurora', 'Aurora']];
+  const GLOWS = [['orbit', 'Orbit'], ['comet', 'Comet'], ['breathe', 'Breathe'], ['split', 'Split'], ['aurora', 'Aurora'], ['lightning', 'Lightning Arc'], ['plasma', 'Plasma Rail'], ['storm', 'Storm Corners']];
   const FONTS = [
     ['shoulders', 'Poster', '"Big Shoulders Display"'],
     ['bricolage', 'Modern', '"Bricolage Grotesque"'],
@@ -176,6 +176,7 @@
   function tidy(s) {
     if (s && s.glow && !GLOWS.some(g => g[0] === s.glow.style)) s.glow.style = 'orbit';
     if (s && s.glow) delete s.glow.edges;
+    if (s && s.scene && !['none', 'constellation', 'galaxy', 'fireflies', 'drop', 'vinyl'].includes(s.scene.style)) s.scene.style = 'none';
     return s;
   }
 

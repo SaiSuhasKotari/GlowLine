@@ -17,6 +17,7 @@ function command(parts, timeoutMs = 700) {
       const header = data[0], value = data.slice(1, end);
       if (header === '$' && value !== '-1' && data.length < end + 2 + Number(value) + 2) return;
       clearTimeout(timer); socket.end();
+      if (header === '-') { reject(new Error(value)); return; }
       resolve(header === '$' ? (value === '-1' ? null : data.slice(end + 2, end + 2 + Number(value))) : value);
     });
     socket.once('error', error => { clearTimeout(timer); reject(error); });
@@ -48,8 +49,7 @@ export const redisCache = {
   async incrWindow(key, seconds) {
     if (process.env.REDIS_ENABLED !== 'true') return null;
     try {
-      const count = Number(await command(['INCR', key]));
-      if (count === 1) await command(['EXPIRE', key, seconds]);
+      const count = Number(await command(['EVAL', "local n = redis.call('INCR', KEYS[1]); if n == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end; return n", 1, key, seconds]));
       return Number.isFinite(count) ? count : null;
     } catch { return null; }
   }

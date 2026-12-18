@@ -71,3 +71,12 @@ CREATE TABLE IF NOT EXISTS ai_usage (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS ai_usage_owner_created_idx ON ai_usage(owner_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS studio_checkouts (
+  session_id TEXT PRIMARY KEY,
+  owner_id UUID NOT NULL REFERENCES studio_users(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  paid_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS studio_checkouts_owner_idx ON studio_checkouts(owner_id, created_at DESC);

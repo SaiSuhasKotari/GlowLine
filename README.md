@@ -127,3 +127,7 @@ Deployment is not automatic from these templates. Configure `DATABASE_URL`, `MON
 
 Start with `docs/PROBLEM_MODEL.md`, `docs/SYSTEM_DESIGN.md`, and `docs/RUBRIC_MAP.md`.
 >>>>>>> c0feab1 (Update GlowLine source)
+
+## Animation and concept updates
+
+Desktop scenes include None, Constellation, Galaxy, Fireflies, Drop In and Vinyl Record. Edge glow includes Lightning Arc, Plasma Rail and Storm Corners. See [concept evidence and optional Stripe setup](docs/ADDITIONAL_CONCEPTS.md) for the screenshot topics and their code locations.

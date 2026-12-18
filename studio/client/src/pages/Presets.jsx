@@ -10,6 +10,7 @@ export default function Presets() {
   const [projects, setProjects] = useState([]);
   const [selected, setSelected] = useState(searchParams.get('projectId') || '');
   const [presets, setPresets] = useState(null);
+  const [stats, setStats] = useState([]);
   const [prompt, setPrompt] = useState('A soft violet aurora with a gentle pulse for a quiet reading playlist.');
   const [draft, setDraft] = useState(null);
   const [editing, setEditing] = useState('');
@@ -38,6 +39,12 @@ export default function Presets() {
     setPresets((await api.presets(projectId)).presets);
   }
   useEffect(() => { loadProjects(); }, []);
+  useEffect(() => {
+    let active = true;
+    if (!selected) { setStats([]); return; }
+    api.presetStats(selected).then(r => { if (active) setStats(r.stats); }).catch(() => { if (active) setStats([]); });
+    return () => { active = false; };
+  }, [selected, presets]);
   useEffect(() => {
     let active = true;
     if (selected) api.presets(selected).then(result => { if (active) { setPresets(result.presets); setError(''); } }).catch(err => { if (active) setError(err.message); });
@@ -123,6 +130,9 @@ export default function Presets() {
     <Panel className="full-panel" style={{ marginTop: 22 }}><div className="panel-heading"><div><div className="eyebrow">RAG · PRIVATE PROJECT NOTES</div><h2>Search your design references</h2></div><span className="muted">Embeddings · ranked retrieval</span></div>
       <div className="draft-controls"><form onSubmit={saveKnowledge} style={{ flex: 1, display: 'grid', gap: 10 }}><label>Reference name<input value={knowledgeName} onChange={event => setKnowledgeName(event.target.value)} maxLength="180" /></label><label>Notes<textarea value={knowledgeText} onChange={event => setKnowledgeText(event.target.value)} minLength="20" maxLength="12000" placeholder="Add at least 20 characters of scene ideas or project notes." /></label><Button disabled={knowledgeBusy || knowledgeText.trim().length < 20}>{knowledgeBusy ? 'Working…' : 'Save and embed notes'}</Button></form>
       <form onSubmit={searchKnowledge} style={{ flex: 1, display: 'grid', alignContent: 'start', gap: 10 }}><label>Search query<input value={knowledgeQuery} onChange={event => setKnowledgeQuery(event.target.value)} minLength="3" maxLength="1000" placeholder="e.g. calm blue scenes for late night" /></label><Button variant="secondary" disabled={knowledgeBusy || knowledgeQuery.trim().length < 3}>Search references</Button>{knowledgeResults.map(result => <div key={result.id} className="notice notice-info"><b>{result.sourceName}</b> · match {Math.round(result.score * 100)}%<br />{result.content}</div>)}</form></div>
+    </Panel>
+    <Panel className="full-panel"><div className="eyebrow">MONGODB AGGREGATION</div><h2>Scene statistics</h2>
+      {stats.length ? stats.map(s => <p key={s.style}>{s.style} · {s.count} presets · {Math.round(s.averageIntensity * 100)}% average intensity</p>) : <p>No scene statistics for this project yet.</p>}
     </Panel>
     <Panel className="full-panel presets-library"><div className="panel-heading"><div><div className="eyebrow">YOUR COLLECTION</div><h2>Saved scenes</h2></div><span className="muted">MongoDB · flexible visual config</span></div>{presets === null ? <Loading /> : presets.length ? <div className="preset-grid">{presets.map(preset => <article className="preset-card" key={preset.id}><div className="preset-swatch" style={{ '--scene-color': preset.config.color }}><span>{preset.config.style}</span><i>✦</i></div><div className="preset-body"><div className="preset-title"><div><h3>{preset.name}</h3><p>{preset.config.rationale}</p></div><span className="tiny-color" style={{ backgroundColor: preset.config.color }} /></div><div className="preset-meta"><span>{preset.config.motion} motion</span><span>{Math.round(preset.config.intensity * 100)}% intensity</span></div><div className="preset-actions"><button onClick={() => editPreset(preset)}>Edit</button><button className="danger-text" onClick={() => deletePreset(preset.id)}>Delete</button></div></div></article>)}</div> : <EmptyState title="No saved scenes yet">Generate a scene and save it to start your collection.</EmptyState>}</Panel>
   </>;

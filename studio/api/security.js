@@ -38,7 +38,10 @@ export function verifyToken(token, secret, now = Date.now()) {
   try {
     const header = JSON.parse(Buffer.from(head, 'base64url').toString());
     const claims = JSON.parse(Buffer.from(body, 'base64url').toString());
-    if (header.alg !== 'HS256' || !claims.sub || !claims.role || claims.exp <= Math.floor(now / 1000)) return null;
+    if (header.alg !== 'HS256' || header.typ !== 'JWT' ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(claims.sub || '') ||
+        !['owner', 'admin', 'viewer'].includes(claims.role) || !Number.isFinite(claims.exp) ||
+        claims.exp <= Math.floor(now / 1000)) return null;
     return claims;
   } catch { return null; }
 }

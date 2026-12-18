@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 const sceneConfigSchema = new mongoose.Schema({
-  style: { type: String, enum: ['aurora', 'orbit', 'comet', 'breathe'], required: true },
+  style: { type: String, enum: ['aurora', 'orbit', 'comet', 'breathe', 'lightning', 'plasma', 'storm'], required: true },
   motion: { type: String, enum: ['beat', 'steady'], required: true },
   color: { type: String, match: /^#[0-9a-fA-F]{6}$/, required: true },
   intensity: { type: Number, min: 0.2, max: 1, required: true },

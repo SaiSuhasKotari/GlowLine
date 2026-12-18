@@ -162,3 +162,7 @@
 
 @media (prefers-reduced-motion:reduce){.gl [class*="a-"],.gl [class*="a-"] .ch,.gl-blob{animation:none!important}}
 .gl [hidden]{display:none!important}
+
+/* Electricity is a separate pointer-transparent layer over the soft rim. */
+.gl-electric{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+.gl[data-gs="lightning"] .gl-rim,.gl[data-gs="plasma"] .gl-rim,.gl[data-gs="storm"] .gl-rim{background:linear-gradient(135deg,var(--c1),var(--c2));opacity:calc(var(--glow) * .55)}
