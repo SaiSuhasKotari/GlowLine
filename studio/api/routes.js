@@ -24,12 +24,11 @@ const uploadsDir = path.join(here, '..', 'uploads');
 const aiLimiter = createRateLimiter({ limit: 10, windowMs: 60_000, keyPrefix: 'ai' });
 const authLimiter = createRateLimiter({ limit: 12, windowMs: 60_000, keyPrefix: 'auth' });
 router.use(createRateLimiter({ limit: 120, windowMs: 60_000, keyPrefix: 'api' }));
-const ownerId = req => req.auth?.sub || req.app.locals.owner.id;
-// Auth can be enabled for a deployed instance without disrupting the no-login coursework preview.
-router.use((req, _res, next) => {
-  if (req.path === '/health' || req.path.startsWith('/auth/')) return next();
-  if (process.env.AUTH_REQUIRED !== 'true') return next();
-  return authenticate(req, _res, next);
+const ownerId = req => req.auth.sub;
+// The standalone browser preview uses local sample data and never calls this API.
+router.use((req, res, next) => {
+  if (req.path === '/health' || req.path === '/auth/register' || req.path === '/auth/login') return next();
+  return authenticate(req, res, next);
 });
 const objectIdIsValid = id => mongoose.isValidObjectId(id);
 const toPreset = doc => ({
@@ -42,7 +41,7 @@ router.get('/health', asyncRoute(async (_req, res) => {
   const mongo = mongoose.connection.readyState === 1;
   const redis = await import('./db/redis-cache.js').then(({ redisCache }) => redisCache.ping());
   const healthy = postgres && mongo && (process.env.REDIS_ENABLED !== 'true' || redis);
-  res.status(healthy ? 200 : 503).json({ status: healthy ? 'ok' : 'degraded', authRequired: process.env.AUTH_REQUIRED === 'true', services: { postgres, mongo, redis } });
+  res.status(healthy ? 200 : 503).json({ status: healthy ? 'ok' : 'degraded', authRequired: true, services: { postgres, mongo, redis } });
 }));
 
 router.post('/auth/register', authLimiter, asyncRoute(async (req, res) => {
@@ -63,17 +62,17 @@ router.post('/auth/login', authLimiter, asyncRoute(async (req, res) => {
   res.json({ user: { id: user.id, email: user.email, role: user.role }, token: issueToken(user, process.env.JWT_SECRET) });
 }));
 
-router.get('/auth/me', authenticate, asyncRoute(async (req, res) => {
+router.get('/auth/me', asyncRoute(async (req, res) => {
   const { rows } = await pool.query('SELECT id, email, role FROM studio_users WHERE id = $1', [req.auth.sub]);
   if (!rows[0]) throw new ApiError(401, 'UNAUTHORIZED', 'This account no longer exists.');
   res.json({ user: rows[0] });
 }));
 
-router.get('/admin/usage', authenticate, requireRole('admin', 'owner'), asyncRoute(async (req, res) => {
+router.get('/admin/usage', requireRole('admin', 'owner'), asyncRoute(async (req, res) => {
   res.json({ usage: await getAiUsage(ownerId(req)) });
 }));
 
-router.patch('/admin/users/:userId/role', authenticate, requireRole('admin'), asyncRoute(async (req, res) => {
+router.patch('/admin/users/:userId/role', requireRole('admin'), asyncRoute(async (req, res) => {
   if (!z.string().uuid().safeParse(req.params.userId).success) throw new ApiError(400, 'INVALID_USER_ID', 'User id is invalid.');
   const { role } = roleChangeSchema.parse(req.body);
   const { rows } = await pool.query('UPDATE studio_users SET role = $1 WHERE id = $2 RETURNING id, email, role', [role, req.params.userId]);
@@ -82,7 +81,8 @@ router.patch('/admin/users/:userId/role', authenticate, requireRole('admin'), as
 }));
 
 router.get('/projects', asyncRoute(async (req, res) => {
-  res.json({ projects: await listProjects(ownerId(req)) });
+  const projects = await listProjects(ownerId(req), status => res.set('X-Cache', status));
+  res.set('Cache-Control','private, no-store').json({ projects });
 }));
 
 router.post('/projects', asyncRoute(async (req, res) => {
@@ -107,12 +107,12 @@ router.post('/projects/:projectId/sessions', asyncRoute(async (req, res) => {
   res.status(201).json({ session });
 }));
 
-router.post('/billing/checkout', authenticate, asyncRoute(async (req, res) => {
+router.post('/billing/checkout', asyncRoute(async (req, res) => {
   if (req.auth.role === 'viewer') throw new ApiError(403, 'FORBIDDEN', 'Your account cannot start checkout.');
   res.status(201).json(await createCheckout(req.auth.sub));
 }));
 
-router.get('/billing/status', authenticate, asyncRoute(async (req, res) => {
+router.get('/billing/status', asyncRoute(async (req, res) => {
   const { rows } = await pool.query('SELECT status, created_at, paid_at FROM studio_checkouts WHERE owner_id = $1 ORDER BY created_at DESC LIMIT 10', [req.auth.sub]);
   res.json({ checkouts: rows });
 }));

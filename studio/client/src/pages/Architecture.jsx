@@ -8,7 +8,7 @@ const coverage = [
   { title: 'PostgreSQL + Sequelize', tone: 'blue', text: 'Users, projects, sessions, audit events, uploads, and AI usage have relational keys and indexes. Sequelize transactions group writes; parameterized SQL covers joins, filtering, and aggregation.' },
   { title: 'MongoDB', tone: 'mint', text: 'Preset documents store evolving scene settings. A strict Mongoose schema validates nested config, timestamps records, and enforces a project/name uniqueness rule.' },
   { title: 'OpenAI + AI patterns', tone: 'rose', text: 'The scene designer supports structured output, palette function calling, streaming, RAG note retrieval, and token tracking with estimated costs. Output is validated before saving.' },
-  { title: 'Auth + application safety', tone: 'violet', text: 'Optional JWT authentication, scrypt password hashing, owner/viewer/admin checks, API rate limiting, request validation, and private image upload checks run on the server.' },
+  { title: 'Auth + application safety', tone: 'violet', text: 'JWT authentication, scrypt password hashing, owner/viewer/admin checks, API rate limiting, request validation, and private image upload checks run on the server.' },
   { title: 'Cache + real time', tone: 'mint', text: 'Redis caches project lists and shares rate-limit windows. Authenticated WebSocket clients receive project and listening-session events.' },
   { title: 'Secrets + Git + delivery', tone: 'gray', text: 'Environment examples document local settings and .env files stay out of Git. Docker, Render, and Vercel templates plus unit/API integration test files support delivery.' }
 ];

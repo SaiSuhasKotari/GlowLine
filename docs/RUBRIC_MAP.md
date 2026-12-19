@@ -7,21 +7,21 @@ This map covers the topics from the project checklist and points to the implemen
 | LLM API integration | `studio/api/ai.js` | Calls the OpenAI Responses API from the server. |
 | JavaScript — Event loop | `docs/LEARNING_NOTES.md` | Explains event-loop scheduling using the app’s asynchronous server I/O as context. |
 | JavaScript — Closures | `studio/client/src/api.js`; `studio/api/middleware.js` | `createApiClient` closes over the request function; the request logger closes over the app name. |
-| JavaScript — Hoisting | `docs/LEARNING_NOTES.md` | Includes a concrete example and explains why production code does not depend on hoisting. |
+| JavaScript — Hoisting | `studio/client/src/projectSummary.js` | Initializes the dashboard summary before the function declaration. |
 | Prompt engineering | `studio/api/ai.js` | Gives the model bounded visual-design instructions and treats the user brief as untrusted input. |
 | Structured outputs | `studio/api/ai.js`; `studio/api/validation.js` | Requests strict JSON Schema output and validates the result again before saving. |
 | Streaming responses | `studio/api/ai.js`; `studio/api/routes.js`; `studio/client/src/api.js` | Streams generated text over server-sent events and displays progress in the Scene Designer. |
 | Function calling / tool use | `studio/api/ai.js` | Requires the `choose_palette` function tool, validates its arguments, and sends the result back to the model. |
 | RAG — embeddings & vector retrieval | `studio/api/knowledge.js`; `studio/api/db/001_schema.sql`; `studio/client/src/pages/Presets.jsx` | Embeds project notes, stores vectors as JSONB, ranks cosine similarity results, and exposes add/search controls. Search is intentionally capped at 100 notes per owner for this coursework demo. |
 | Token & cost monitoring | `studio/api/usage.js`; `studio/api/routes.js`; `studio/client/src/pages/Dashboard.jsx` | Saves provider token counts and configurable estimated cost per AI request; owners can view their usage. |
-| JWT issuance & verification | `studio/api/security.js`; `studio/api/routes.js` | Signs and verifies expiring HS256 tokens. `AUTH_REQUIRED=true` protects project and preset routes. |
+| JWT issuance & verification | `studio/api/security.js`; `studio/api/routes.js` | Signs and verifies expiring HS256 tokens. Bearer middleware protects project and preset routes. |
 | Password hashing | `studio/api/security.js` | Uses salted Node.js `scrypt` hashes and timing-safe password comparison. |
 | RESTful endpoint design | `studio/api/routes.js`; `docs/API_CONTRACT.md` | Uses resource routes for projects, sessions, presets, knowledge notes, uploads, and authentication. |
 | Request body validation | `studio/api/validation.js`; `studio/api/routes.js` | Zod schemas validate request bodies, query values, IDs, and allowed enum values. |
 | Server-side error handling | `studio/api/errors.js` | Centralizes async errors, safe messages, request IDs, and database conflict handling. |
 | HTTP status codes used correctly | `studio/api/routes.js`; `docs/API_CONTRACT.md` | Uses `200`, `201`, `204`, `400`, `401`, `403`, `404`, `409`, `413`, `415`, `429`, `500`, `502`, and `503` for their corresponding outcomes. |
 | Middleware | `studio/api/server.js`; `studio/api/middleware.js`; `studio/api/security.js` | Adds Helmet, CORS, JSON size limits, request logging/IDs, rate limits, authentication, not-found handling, and centralized errors. |
-| Role-based authorization checks | `studio/api/security.js`; `studio/api/routes.js` | Owner-scoped data access; viewer write restrictions; admin-only role management; optional route-wide authentication. |
+| Role-based authorization checks | `studio/api/security.js`; `studio/api/routes.js` | Owner-scoped data access; viewer write restrictions; admin-only role management; required authentication for private routes. |
 | Environment variables & secrets management | `studio/.env.example`; `studio/client/.env.example`; `.gitignore` | Documents local configuration, keeps keys server-side, and excludes local environment files from Git. |
 | Containerization with Docker | `studio/docker-compose.yml`; `studio/Dockerfile` | Provides local PostgreSQL, MongoDB, and Redis services, plus a multi-stage Studio container. |
 | Backend deployment | `studio/render.yaml`; `studio/Dockerfile` | Provides a Render Docker deployment template with health checks and secret settings. Add production MongoDB and OpenAI credentials in the host dashboard. |

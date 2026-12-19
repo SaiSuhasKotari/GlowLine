@@ -3,11 +3,20 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s
+          --health-timeout 3s --health-retries 10
     defaults:
       run:
         working-directory: studio
@@ -19,5 +28,7 @@ jobs:
           cache: npm
           cache-dependency-path: studio/package-lock.json
       - run: npm ci
-      - run: npm run test:unit
+      - run: npm test
+      - run: npm run test:redis
       - run: npm run build
+      - run: node --test ../tests/desktop.test.cjs

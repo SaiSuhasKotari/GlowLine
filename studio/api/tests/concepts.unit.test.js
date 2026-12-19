@@ -26,3 +26,10 @@ test('input validation rejects query operators and control characters', () => {
   assert.equal(projectInputSchema.parse({ name: "Artist's set" }).name, "Artist's set");
   assert.equal(presetInputSchema.shape.collectionId.safeParse({ $ne: null }).success, false);
 });
+
+test('frontend hoisting initializes the empty dashboard and formats sessions',async()=>{
+  const {emptySummary,summarizeProjects}=await import('../../client/src/projectSummary.js');
+  assert.equal(emptySummary.label,'0 sessions');
+  assert.equal(summarizeProjects([{sessionCount:1}]).label,'1 session');
+  assert.equal(summarizeProjects([{sessionCount:1},{sessionCount:2}]).sessions,3);
+});
