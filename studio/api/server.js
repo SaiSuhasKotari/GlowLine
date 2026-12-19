@@ -38,8 +38,8 @@ app.use(errorHandler);
 
 async function start() {
   try {
-    if (process.env.AUTH_REQUIRED === 'true' && (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32 || process.env.JWT_SECRET.startsWith('replace-with-'))) {
-      throw new Error('Set JWT_SECRET to a unique random value with at least 32 characters before enabling authentication.');
+    if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32 || process.env.JWT_SECRET.startsWith('replace-with-')) {
+      throw new Error('Set JWT_SECRET to a unique random value with at least 32 characters before starting Studio.');
     }
     await migratePostgres();
     app.locals.owner = await ensureOwner();

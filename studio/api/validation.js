@@ -1,7 +1,12 @@
+import sanitizeHtml from 'sanitize-html';
 import { z } from 'zod';
 
 // Reject non-printing control characters while preserving ordinary text and line breaks.
-export const safeText = () => z.string().trim().refine(value => !/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(value), 'Invalid control characters.');
+export const safeText = () => z.string().trim().refine(value => !/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(value), 'Invalid control characters.')
+  .transform(value => value.normalize('NFC'))
+  .refine(value => !/<[!/?a-z]/i.test(value) || sanitizeHtml(value, {
+    allowedTags: [], allowedAttributes: {}, disallowedTagsMode: 'discard'
+  }) === value, 'Use plain text without HTML tags.');
 
 export const sceneConfigSchema = z.object({
   style: z.enum(['aurora', 'orbit', 'comet', 'breathe', 'lightning', 'plasma', 'storm']),

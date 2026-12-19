@@ -56,4 +56,4 @@ Content-Type: application/json
 }
 ```
 
-Authentication is controlled by `AUTH_REQUIRED`. When enabled, protected routes require `Authorization: Bearer <JWT>`; uploads are also owner-scoped in the local no-login demo. Authentication and AI routes have rate limits, and Redis-backed limits are enabled when `REDIS_ENABLED=true`.
+Protected routes require `Authorization: Bearer <JWT>`; uploads are also owner-scoped in the local no-login demo. Authentication and AI routes have rate limits, and Redis-backed limits are enabled when `REDIS_ENABLED=true`.

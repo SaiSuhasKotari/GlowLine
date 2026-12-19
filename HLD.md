@@ -48,7 +48,7 @@ The desktop app runs independently of the Studio services. Studio does not send 
 
 ## Security and reliability
 
-The API validates input, limits request sizes, uses parameterized SQL, and applies centralized error handling. Optional authentication uses signed, expiring tokens and role checks. Secrets remain on the server. Redis can share rate-limit counters across instances. The API exposes a health endpoint for service readiness.
+The API validates input, limits request sizes, uses parameterized SQL, and applies centralized error handling. Authentication uses signed, expiring tokens and role checks. Secrets remain on the server. Redis can share rate-limit counters across instances. The API exposes a health endpoint for service readiness.
 
 ## Deployment
 

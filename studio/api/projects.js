@@ -4,10 +4,10 @@ import { redisCache } from './db/redis-cache.js';
 import { sequelize, Project, ProjectEvent, ListeningSession } from './db/orm.js';
 import { publish } from './realtime.js';
 
-export async function listProjects(ownerId) {
+export async function listProjects(ownerId, report = () => {}) {
   const cacheKey = `projects:${ownerId}`;
   const cached = await redisCache.get(cacheKey);
-  if (cached) return cached;
+  if (Array.isArray(cached)) { report('HIT'); return cached; }
   const { rows } = await pool.query(
     `SELECT p.id, p.name, p.description, p.created_at AS "createdAt",
             COUNT(s.id)::int AS "sessionCount"
@@ -16,7 +16,8 @@ export async function listProjects(ownerId) {
       WHERE p.owner_id = $1
       GROUP BY p.id
       ORDER BY p.updated_at DESC`, [ownerId]);
-  await redisCache.set(cacheKey, rows, 30);
+  const stored = await redisCache.set(cacheKey, rows, 30);
+  report(stored ? 'MISS' : 'BYPASS');
   return rows;
 }
 

@@ -11,7 +11,9 @@
     "start": "node api/server.js",
     "test:unit": "node --test api/tests/*.unit.test.js",
     "test:api": "node --test api/tests/*.integration.test.js",
-    "test": "npm run test:unit && npm run test:api"
+    "test": "npm run test:unit && npm run test:api",
+    "setup": "node setup.js",
+    "test:redis": "node --test api/tests/projects.redis.test.js"
   },
   "allowScripts": {
     "esbuild": true
@@ -21,12 +23,15 @@
     "dotenv": "^16.4.7",
     "express": "^5.3.0",
     "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.19.1",
     "openai": "^6.15.0",
     "pg": "^8.16.3",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.9.4",
+    "redis": "^5.12.5",
+    "sanitize-html": "^2.19.0",
     "sequelize": "^6.37.8",
     "zod": "^4.1.12"
   },

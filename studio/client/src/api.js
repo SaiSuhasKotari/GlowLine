@@ -43,6 +43,10 @@ export function createApiClient(baseUrl = '/api') {
     });
     const payload = response.status === 204 ? null : await response.json().catch(() => null);
     if (!response.ok) {
+      if (response.status === 401 && token && !path.startsWith('/auth/login') && localStorage.getItem('glowline-token') === token) {
+        localStorage.removeItem('glowline-token');
+        window.location.replace('/login');
+      }
       const error = new Error(payload?.error?.message || `Request failed (${response.status}).`);
       error.status = response.status;
       error.code = payload?.error?.code;

@@ -1,6 +1,6 @@
 # JavaScript and React notes
 
-These examples point to production code where possible. The hoisting example is deliberately kept here as a learning note instead of relying on surprising execution order in app code.
+These examples point to production code where possible. See studio/client/src/projectSummary.js for a live dashboard example of declaration hoisting.
 
 ## Closures
 

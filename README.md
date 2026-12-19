@@ -1,5 +1,7 @@
 # GlowLine 1.2.4
 
+**Studio update** · [Verify the five concepts](docs/STUDIO_CHECKS.md) · [Branch and pull request guide](docs/GIT_WORKFLOW.md)
+
 GlowLine is a Windows music visualizer with a full-stack companion called GlowLine Studio. The desktop app displays synchronized lyrics and music-reactive effects. Studio organizes listening projects and lets you design, review, and save visual presets.
 
 ## Install on Windows x64
@@ -39,7 +41,7 @@ The build writes `installer-output/GlowLine Setup 1.2.4.exe`. Publish only after
 - Express REST API with request validation, middleware, centralized error handling, correct HTTP status codes, and rate limiting.
 - PostgreSQL project/session data, MongoDB scene presets, Sequelize models/transactions, SQL joins, and optional Redis caching.
 - OpenAI Responses API scene generation with prompt instructions, structured outputs, function calling, streaming, embedding-based note search, and estimated token/cost tracking.
-- Optional account protection with scrypt password hashing, expiring JWTs, and owner/viewer/admin authorization.
+- Account protection with scrypt password hashing, expiring JWTs, and owner/viewer/admin authorization.
 
 The Studio is a coursework demo. AI cost figures are estimates, and deployment templates need provider accounts, database URLs, and secrets configured before use.
 
@@ -54,7 +56,7 @@ Requirements: Node.js 22+, Docker Desktop, and an OpenAI API key for live AI gen
    docker compose up -d
    ```
 
-2. Copy `studio/.env.example` to `studio/.env`. Add your OpenAI key for live scene generation, embeddings, and usage tracking. Keep `.env` private.
+2. Run `npm run setup` inside `studio/` to create a private .env with a random JWT secret. Add your OpenAI key for live scene generation, embeddings, and usage tracking. Keep `.env` private.
 
 3. From the `studio/` folder, install dependencies and start both the API and React app:
 
@@ -67,7 +69,7 @@ Requirements: Node.js 22+, Docker Desktop, and an OpenAI API key for live AI gen
 
 For the UI preview without databases, run `npm run preview:web` from `studio/` and open `http://localhost:5173/?preview=1`.
 
-Authentication is optional for local coursework preview. To turn it on, set `AUTH_REQUIRED=true` in `studio/.env` and replace `JWT_SECRET` with a unique random value containing at least 32 characters. Never commit your real `.env` or API key.
+Create an account to use the live API. For existing installations, set `AUTH_REQUIRED=true` in `studio/.env` and replace `JWT_SECRET` with a unique random value containing at least 32 characters. Never commit your real `.env` or API key.
 
 ## Build and deployment
 

@@ -1,45 +1,38 @@
-# Git workflow
+# Update the existing GlowLine repository
 
-## Update the existing GitHub repository
+Use Git Bash in your existing clone. Keep the ZIP outside the repository.
+Start with a clean working tree. If you have edits, preserve them before switching branches.
 
-Keep the existing repository's `.git` folder. Extract the new source ZIP, copy its project files into the folder you already cloned for `GlowLine`, and allow files to be replaced. Do not copy `.git`, `node_modules`, `dist`, or `installer-output` from another folder. Then run this from the existing repository folder:
+```bash
+git status
+git switch main
+git pull --ff-only origin main
+git switch -c feature/studio-auth-cache
+```
+
+Extract the ZIP separately. Copy the contents into the existing repository, including .github. Keep .git and private .env files. If your main has advanced beyond ef88e88, compare edits before overwriting. Review each change.
 
 ```bash
 git status --short
-git diff --check
-git add -A
-git commit -m "feat: update lyric constellations and edge glow"
-git push origin main
+git diff --stat
+git add .github docs studio README.md HLD.md
+git diff --cached --check
+git diff --cached --name-only
 ```
 
-After the source push succeeds, the new installer workflow can be triggered with the version tag that matches `package.json`:
+Check that no secret files or generated files are staged. The .env.example files are templates.
 
 ```bash
-git tag v1.2.4
-git push origin v1.2.4
+git commit -m "Require Studio JWTs, validate inputs and exercise project caching with Redis"
+git push -u origin feature/studio-auth-cache
 ```
 
-Check **GitHub → Actions** for a successful build, then check **Releases** for the setup file. Do not reuse the existing `v1.1.0` tag.
-
-Use a short feature branch for each visible change. Keep local secrets and generated build output out of commits.
+Open a pull request into main. Describe the change in your own words. Check the diff and the Studio checks workflow. Request a real review if available. Resolve any failures on this branch, then merge. Save the PR, workflow run and merged commit URLs as evidence. Do not claim a review that did not take place.
 
 ```bash
 git switch main
-git pull --ff-only
-git switch -c feat/scene-preset-editor
-
-# Make one focused change, then inspect it.
-git status --short
-git diff --check
-git diff
-
-git add studio/client/src studio/api docs
-git commit -m "feat: add AI scene preset editor"
-
-# Review the branch before merging.
-git log --oneline --decorate -5
-git switch main
-git merge --no-ff feat/scene-preset-editor
+git pull --ff-only origin main
+git log -1 --oneline
 ```
 
-Commit messages use `feat:`, `fix:`, `docs:`, or `chore:` prefixes. Keep `.env`, API keys, `node_modules`, and build artifacts untracked. Do not push secrets or commit the local `.env` file.
+Validate the updated main commit in Kalvium. This Studio change needs no desktop release tag.
