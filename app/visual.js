@@ -5,17 +5,6 @@
     prev: '<path d="M6 5h2v14H6zM20 5v14L9 12z"/>', play: '<path d="M8 5v14l11-7z"/>',
     pause: '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>', next: '<path d="M16 5h2v14h-2zM4 5v14l11-7z"/>'
   };
-  const DEMO_LRC = `[00:01.00]City lights are humming low tonight
-[00:05.00]Every window glowing like a slow heartbeat
-[00:09.00]Turn the volume up and let the room go bright
-[00:13.00]We are dancing on the edges of the screen
-[00:17.00]Hold the rhythm, hold the colour, hold it near
-[00:21.00]Every word arrives the moment that you hear
-[00:25.00]Let the music paint the walls in gold and blue
-[00:29.00]Stay a little longer, this one is for you
-[00:33.00]`;
-  const DEMO_LOOP = 35;
-
   /* ---------- colour helpers ---------- */
   const hex2rgb = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
   const rgb2hex = (r, g, b) => '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
@@ -92,7 +81,8 @@
       this.S = C.merge(C.DEFAULTS, {}); this.np = { none: true }; this.art = null; this.albumCols = null; this.cols = ['#ffb547', '#2ed3c6'];
       this.lyr = null; this.parsed = null; this.audio = { bands: new Array(48).fill(0), level: 0, pulse: 0, live: false }; this.audioAt = 0;
       this.localT = 0; this.lastKey = ''; this.angle = 0; this.phase = 0; this.fade = 1; this.grow = 1; this.lastFrame = performance.now();
-      this.demoParsed = C.parseLRC(DEMO_LRC); this.demoT = 0; this.demoPlaying = true; this.demoPulse = 0; this.demoBeat = 0;
+      this.demoParsed = window.GlowScenes?.makeDemo();
+      this.demoT = Number(opts.demoTime) || 0; this.demoPlaying = true; this.demoPulse = 0; this.demoBeat = 0;
       this.bottomInset = opts.bottomInset || 0;
       requestAnimationFrame(t => this.frame(t));
       setInterval(() => this.tickClock(), 1000); this.tickClock();
@@ -100,10 +90,18 @@
 
     /* ---------- inputs ---------- */
     media(cmd) {
-      if (this.isDemo()) { if (cmd === 'toggle') this.demoPlaying = !this.demoPlaying; else this.demoT = cmd === 'prev' ? 0 : (this.demoT + 4) % DEMO_LOOP; this.lastKey = ''; this.syncPlayIcon(); return; }
+      if (this.isDemo()) {
+        if (cmd === 'toggle') this.demoPlaying = !this.demoPlaying;
+        else {
+          const {lines} = this.demoParsed;
+          const i = this.locate(this.demoT, lines).li;
+          this.demoT = lines[(i + (cmd === 'prev' ? -1 : 1) + lines.length) % lines.length].t;
+        }
+        this.lastKey = ''; this.syncPlayIcon(); return;
+      }
       if (this.opts.onMedia) this.opts.onMedia(cmd);
     }
-    isDemo() { return this.mode === 'preview' && this.np.none; }
+    isDemo() { return (this.mode === 'preview' || this.opts.manualDemo === true) && this.np.none; }
     playing() { return this.isDemo() ? this.demoPlaying : (!this.np.none && this.np.status === 'Playing'); }
 
     setSettings(S) {
@@ -116,7 +114,7 @@
       r.style.setProperty('--fscale', S.behavior.floatingSize);
       this.el.float.style.bottom = (this.bottomInset + 26) + 'px';
       const sc = (S.scene && S.scene.style) || 'none';
-      if (sc !== this.sceneId) { this.sceneId = sc; this.scene = this.mode !== 'overlay' && window.GlowScenes ? window.GlowScenes.create(sc) : null; }
+      if (sc !== this.sceneId) { this.lastPath = null; this.sceneId = sc; this.scene = this.mode !== 'overlay' && window.GlowScenes ? window.GlowScenes.create(sc) : null; }
       this.lyricFont = f[2] + ',' + C.FONT_FALLBACK;
       this.lastKey = ''; this.scrollFor = null;
       this.updateColors();
@@ -124,6 +122,7 @@
     setNowPlaying(np) {
       const prev = this.np; this.np = np || { none: true };
       if (this.np.none) { this.lastKey = ''; this.updateCard(); this.syncPlayIcon(); return; }
+      this.opts.manualDemo = false;
       const cand = this.candidateTime();
       if (prev.key !== this.np.key) { this.localT = cand; this.drift = 0; this.lastKey = ''; this.scrollFor = null; if (!this.lyr || this.lyr.key !== this.np.key) { this.parsed = null; this.lyr = { key: this.np.key, status: 'loading' }; } }
       else if (this.np.status === 'Playing') { const d = cand - this.localT; if (Math.abs(d) > 1) { this.localT = cand; this.drift = 0; } else this.drift = d; }
@@ -169,7 +168,7 @@
         : { ink: txt, star: this.cols[0], line: this.cols[1] };
     }
     updateCard() {
-      const n = this.isDemo() ? { title: 'Edges of the Screen', artist: 'Glowline demo' } : this.np;
+      const n = this.isDemo() ? { title: 'Afterglow', artist: 'Glowline demo' } : this.np;
       this.el.title.textContent = n.none ? '' : (n.title || ''); this.el.artist.textContent = n.none ? '' : (n.artist || '');
     }
     syncPlayIcon() { this.el.playSvg.innerHTML = this.playing() ? ICONS.pause : ICONS.play; }
@@ -287,7 +286,7 @@
       const dt = Math.min(0.1, (ts - this.lastFrame) / 1000); this.lastFrame = ts;
       const S = this.S, G = S.glow, demo = this.isDemo(), playing = this.playing(), effectsActive = demo || playing;
       if (demo) {
-        if (this.demoPlaying) this.demoT = (this.demoT + dt) % DEMO_LOOP;
+        if (this.demoPlaying) this.demoT = (this.demoT + dt) % this.demoParsed.duration;
         if (this.demoPlaying && ts - this.demoBeat > 600) { this.demoPulse = 1; this.demoBeat = ts; }
       } else if (playing) { this.localT += dt; if (this.drift) { const k = Math.min(1, dt * 3); this.localT += this.drift * k; this.drift -= this.drift * k; } }
       if (this.np.dur && !demo) this.localT = Math.min(this.localT, this.np.dur / 1000);
@@ -313,6 +312,14 @@
       else { glow = (0.68 + level * 0.3 + pulse * 0.45) * bright; spin = (20 + pulse * 90) * speed; }
       if (G.style === 'comet') spin = G.motion === 'off' ? 0 : (G.motion === 'steady' ? 70 : 60 + pulse * 320) * speed;
       if (G.style === 'aurora') spin *= 0.6;
+      if (G.style === 'cinematic') { spin *= .38; glow *= .70; }
+      if (G.style === 'neon') { spin *= .6; glow *= 1.18; }
+      if (G.style === 'reactive' && G.motion === 'beat') {
+        const bass = bands.slice(0, 6).reduce((sum, n) => sum + n, 0) / (6 * 255);
+        const hit = Math.max(pulse, bass);
+        spin *= .55 + hit * 2.4;
+        glow *= .45 + hit * 1.22;
+      }
       const wantFade = this.mode === 'overlay' && !effectsActive ? 0 : 1;
       this.fade += (wantFade - this.fade) * Math.min(1, dt * 2.5);
       this.angle = (this.angle + spin * dt) % 360;
@@ -347,6 +354,10 @@
       x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h); this.sceneDrawn = true;
       const parsed = this.isDemo() ? this.demoParsed : this.parsed; const lines = parsed.lines;
       const { li, wi } = this.locate(t, lines); const line = lines[li];
+      if (this.sceneId === 'constellation' && this.opts.onPath) {
+        const path = window.GlowScenes.pathAt(lines,li);
+        if (path && this.lastPath !== path) { this.lastPath = path; this.opts.onPath(path); }
+      }
       const resting = li < 0 || !line.words.length || (wi === line.words.length - 1 && t > line.words[wi].t + 2.6);
       const L = this.S.lyrics, sc = this.S.scene;
       const artLeft = this.root.classList.contains('has-art') && this.S.stage.art === 'left';

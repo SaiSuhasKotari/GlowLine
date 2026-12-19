@@ -76,183 +76,194 @@
     };
   }
 
-  /* =========================================================
-     CONSTELLATION: each lyric line becomes a star constellation drawn across the sky, using star
-     patterns inspired by real constellations (Big Dipper, Orion, Cassiopeia...). Every word sits
-     on its own star; straight lines connect the stars as the words are sung. The word being sung
-     lights up in the album's colour. Lines that are finished fade away as the next one begins.
-     ========================================================= */
-  /* Each pattern: stars in drawing order [x, y, parent] (parent = the star it connects back to, -1 = none),
-     plus extra links that close loops. Coordinates are 0..1; y goes down. */
-  const PATTERNS = [
-    { name: 'Big Dipper', s: [[0, .12, -1], [.18, .22, 0], [.34, .3, 1], [.48, .42, 2], [.63, .38, 3], [.66, .63, 4], [.9, .67, 5], [.94, .42, 6]], x: [[7, 4]] },
-    { name: 'Cassiopeia', s: [[0, .3, -1], [.22, .68, 0], [.46, .42, 1], [.7, .74, 2], [.96, .26, 3]], x: [] },
-    { name: 'Orion', s: [[.5, 0, -1], [.27, .13, 0], [.42, .5, 1], [.5, .48, 2], [.58, .46, 3], [.75, .15, 4], [.73, .92, 4], [.3, .9, 2]], x: [[5, 0]] },
-    { name: 'Swan', s: [[.5, 0, -1], [.5, .3, 0], [.5, .58, 1], [.5, .97, 2], [.22, .2, 1], [.02, .36, 4], [.8, .22, 1], [.98, .42, 6]], x: [] },
-    { name: 'Scorpion', s: [[.14, .2, -1], [.03, .05, 0], [.05, .36, 0], [.27, .26, 0], [.37, .38, 3], [.46, .53, 4], [.51, .7, 5], [.6, .84, 6], [.75, .9, 7], [.88, .82, 8], [.93, .66, 9], [.85, .55, 10]], x: [] },
-    { name: 'Lion', s: [[.3, .05, -1], [.17, .12, 0], [.14, .28, 1], [.24, .38, 2], [.33, .52, 3], [.7, .45, 4], [.96, .58, 5], [.72, .72, 6]], x: [[7, 4]] },
-    { name: 'Harp', s: [[.5, 0, -1], [.4, .3, 0], [.62, .36, 1], [.56, .82, 2], [.34, .76, 3]], x: [[4, 1], [2, 0]] },
-    { name: 'Crown', s: [[0, .35, -1], [.12, .68, 0], [.32, .9, 1], [.55, .95, 2], [.76, .82, 3], [.92, .58, 4], [1, .28, 5]], x: [] },
-    { name: 'Twins', s: [[.2, 0, -1], [.24, .32, 0], [.3, .62, 1], [.18, .96, 2], [.56, .05, 0], [.6, .36, 4], [.66, .66, 5], [.78, .97, 6]], x: [] },
-    { name: 'Bull', s: [[0, .08, -1], [.3, .4, 0], [.45, .56, 1], [.56, .46, 2], [.94, .04, 3], [.42, .8, 2]], x: [] },
-    { name: 'Little Dipper', s: [[0, .2, -1], [.2, .3, 0], [.38, .38, 1], [.52, .5, 2], [.76, .45, 3], [.8, .72, 4], [.56, .77, 5]], x: [[6, 3]] },
-    { name: 'Dragon', s: [[.12, .12, -1], [.24, .04, 0], [.29, .2, 1], [.17, .26, 2], [.33, .38, 2], [.52, .42, 4], [.62, .62, 5], [.46, .76, 6], [.6, .92, 7], [.85, .86, 8], [.96, .66, 9]], x: [[3, 0]] },
-    { name: 'Winged Horse', s: [[.3, .3, -1], [.7, .3, 0], [.7, .68, 1], [.3, .68, 2], [.14, .84, 3], [0, .7, 4], [.9, .14, 1], [1, .3, 6]], x: [[3, 0]] },
-    { name: 'Eagle', s: [[.5, .42, -1], [.44, .3, 0], [.56, .54, 0], [.15, .22, 1], [.86, .62, 2], [.62, .04, 1], [.36, .9, 2]], x: [] },
-    { name: 'Southern Cross', s: [[.5, 0, -1], [.5, .58, 0], [.48, 1, 1], [.12, .44, 1], [.86, .38, 1]], x: [] },
-    { name: 'Star', s: [[0.5, 0.0, -1], [0.618, 0.338, 0], [0.976, 0.345, 1], [0.69, 0.562, 2], [0.794, 0.905, 3], [0.5, 0.7, 4], [0.206, 0.905, 5], [0.31, 0.562, 6], [0.024, 0.345, 7], [0.382, 0.338, 8]], x: [[9, 0]] },
-    { name: 'Pentagram', s: [[0.5, 0.0, -1], [0.794, 0.905, 0], [0.024, 0.345, 1], [0.976, 0.345, 2], [0.206, 0.905, 3]], x: [[4, 0]] },
-    { name: 'Sparkle', s: [[0.5, 0.0, -1], [0.599, 0.401, 0], [1.0, 0.5, 1], [0.599, 0.599, 2], [0.5, 1.0, 3], [0.401, 0.599, 4], [0.0, 0.5, 5], [0.401, 0.401, 6]], x: [[7, 0]] },
-    { name: 'Heart', s: [[0.5, 0.26, -1], [0.33, 0.06, 0], [0.1, 0.1, 1], [0, 0.33, 2], [0.14, 0.6, 3], [0.5, 0.95, 4], [0.86, 0.6, 5], [1, 0.33, 6], [0.9, 0.1, 7], [0.67, 0.06, 8]], x: [[9, 0]] },
-    { name: 'Diamond', s: [[0.5, 0, -1], [0.85, 0.5, 0], [0.5, 1, 1], [0.15, 0.5, 2]], x: [[3, 0]] },
-    { name: 'Triangle', s: [[0.5, 0, -1], [1, 0.88, 0], [0, 0.88, 1]], x: [[2, 0]] },
-    { name: 'Hexagon', s: [[0.5, 0.0, -1], [0.933, 0.25, 0], [0.933, 0.75, 1], [0.5, 1.0, 2], [0.067, 0.75, 3], [0.067, 0.25, 4]], x: [[5, 0]] },
-    { name: 'Arrow', s: [[0, 0.5, -1], [0.36, 0.5, 0], [0.7, 0.5, 1], [1, 0.5, 2], [0.76, 0.18, 3], [0.76, 0.82, 3]], x: [] },
-    { name: 'Lightning', s: [[0.62, 0, -1], [0.28, 0.46, 0], [0.58, 0.46, 1], [0.3, 1, 2]], x: [] },
-    { name: 'Moon', s: [[0.62, 0.02, -1], [0.3, 0.08, 0], [0.08, 0.32, 1], [0.06, 0.62, 2], [0.28, 0.9, 3], [0.62, 0.98, 4], [0.42, 0.78, 5], [0.34, 0.5, 6], [0.42, 0.22, 7]], x: [[8, 0]] },
-    { name: 'Infinity', s: [[0.5, 0.5, -1], [0.7, 0.22, 0], [0.92, 0.3, 1], [0.98, 0.55, 2], [0.8, 0.78, 3], [0.5, 0.5, 4], [0.2, 0.22, 5], [0.02, 0.42, 6], [0.12, 0.72, 7], [0.32, 0.78, 8]], x: [[9, 0]] },
-    { name: 'Kite', s: [[0.5, 0, -1], [0.82, 0.3, 0], [0.5, 0.64, 1], [0.18, 0.3, 2], [0.46, 0.78, 2], [0.56, 0.9, 4], [0.47, 1, 5]], x: [[3, 0]] },
-    { name: 'Music Note', s: [[0.18, 0.8, -1], [0.3, 0.69, 0], [0.42, 0.8, 1], [0.3, 0.91, 2], [0.42, 0.08, 2], [0.72, 0.3, 4], [0.64, 0.56, 5]], x: [[3, 0]] },
-    { name: 'Spiral', s: [[0.5, 0.5, -1], [0.62, 0.45, 0], [0.62, 0.62, 1], [0.4, 0.66, 2], [0.32, 0.42, 3], [0.48, 0.24, 4], [0.78, 0.3, 5], [0.84, 0.66, 6], [0.56, 0.88, 7], [0.18, 0.8, 8], [0.06, 0.42, 9], [0.24, 0.1, 10], [0.66, 0.02, 11]], x: [] }
-  ];
+  // Coordinates are percentages of the available stage, with the label side in column 3.
+  const paths = [
+    ['Connected Stars','We drew a new sky out of stars then saw the universe in blue',[[32,62,-1],[46,43,1],[45,71,-1],[72,66,-1],[67,40,1],[83,38,1],[56,61,-1],[21,34,1],[19,55,-1],[31,41,1],[56,35,1],[80,56,1],[81,78,-1],[60,74,-1]],[7,11]],
+    ['Falling Stars','Moonlight falling over us again tonight',[[43,45,1],[50,63,-1],[73,52,1],[68,73,-1],[55,40,1],[27,58,-1]],[0,5]],
+    ['Orion','Your light is written across the midnight sky',[[24,29,1],[47,39,-1],[73,25,1],[62,52,1],[49,56,-1],[38,62,1],[29,78,-1],[75,75,-1]],[1,7]],
+    ['Big Dipper','Follow the light that brings us home',[[14,31,1],[29,34,-1],[41,46,1],[54,52,-1],[80,42,-1],[76,70,1],[57,74,1]],[2,6],[[6,3]]],
+    ['Cassiopeia','I see your glow beyond the horizon',[[13,33,1],[27,63,-1],[39,77,-1],[52,35,1],[66,65,-1],[77,50,1],[83,21,1]],[3,6]],
+    ['Celestial Crown','Let the night shine brighter than before',[[15,36,1],[26,62,-1],[39,43,1],[50,71,1],[64,33,-1],[74,56,1],[84,28,1]],[3,6],[[5,1]]],
+    ['Andromeda','Across the distance I can feel your heartbeat',[[14,69,-1],[24,47,1],[35,56,-1],[46,35,1],[57,48,1],[69,27,-1],[80,44,1],[68,69,1]],[2,7],[[4,7]]],
+    ['Draco','We wander through the endless sea of light',[[16,65,1],[31,72,-1],[45,56,1],[32,38,-1],[48,23,1],[66,29,-1],[80,51,1],[63,58,1]],[4,7],[[7,5]]],
+    ['Northern Cross','Every road leads me back to you',[[50,20,1],[51,42,-1],[22,50,1],[36,48,-1],[65,39,1],[82,34,-1],[53,77,1]],[2,6],[[6,1]]],
+    ['Twin Stars','Two little worlds spinning around each other',[[23,23,1],[31,43,-1],[21,70,1],[43,61,-1],[56,36,1],[73,25,-1],[81,52,1],[70,75,1]],[0,7],[[1,3],[4,6]]],
+    ['Lyra','Every sound becomes a little piece of magic',[[24,26,1],[41,35,-1],[29,51,1],[44,62,1],[62,39,-1],[79,52,1],[65,75,1],[48,76,-1]],[0,7],[[2,0],[6,3]]],
+    ['Scorpius','The night slowly wraps around our dreams',[[14,28,1],[30,41,-1],[42,62,1],[58,76,-1],[75,64,1],[82,39,-1],[69,27,1]],[3,6]],
+    ['Pegasus','We fly above the clouds without a sound',[[15,59,1],[28,35,-1],[42,42,1],[66,28,-1],[77,58,1],[56,72,1],[37,68,-1],[26,52,1]],[1,7],[[2,5],[6,2]]],
+    ['Celestial Arrow','Take my hand and follow the north star',[[14,65,-1],[28,57,1],[41,48,-1],[53,41,1],[70,30,-1],[61,19,1],[85,23,1],[73,53,1]],[2,7],[[7,4]]],
+    ['Stellar Heart','Somewhere in the universe our hearts still glow',[[50,39,1],[34,21,-1],[19,36,1],[25,57,-1],[50,78,1],[75,57,-1],[81,36,1],[66,21,-1]],[4,7],[[7,0]]],
+    ['Orbital Ring','Time moves in circles when you are near',[[51,20,-1],[71,28,1],[82,49,1],[70,70,-1],[49,79,1],[28,70,1],[17,49,-1],[30,28,1]],[2,7],[[7,0]]],
+    ['Star Spiral','Lost inside a thousand tiny glowing stars',[[17,61,-1],[28,29,1],[60,20,-1],[82,43,1],[69,76,1],[41,70,-1],[48,43,1]],[3,6]],
+    ['Infinity','You and I are endless in this moment',[[50,50,-1],[30,26,1],[15,46,1],[29,73,-1],[67,28,-1],[84,46,1],[71,72,1],[54,56,1]],[2,6],[[7,0]]]
+  ].map(([name, sample, points, emphasis, links = []], id) => ({id, name, sample, points, emphasis, links}));
+
+  // The sample and the user's LRC both pass through the same song-time renderer.
+  function makeDemo() {
+    let time = 0;
+    const lines = paths.map(path => {
+      const line = { t: time, text: path.sample, timed: true, demoPath: path.id };
+      const tokens = line.text.split(' ');
+      line.words = tokens.map((w, i) => {
+        const t = time;
+        time += .29 + Math.min(9, w.length) * .048 + (path.emphasis.includes(i) ? .68 : 0) + (i === tokens.length - 1 ? .38 : 0);
+        return { w, t, end: time };
+      });
+      line.end = time += .4;
+      return line;
+    });
+    return {lines, duration: time};
+  }
+
+  // Precompute a song-specific order. Seeking, resizing and reopening the stage must agree.
+  const schedules = new WeakMap();
+  function pathAt(lines, li) {
+    if (!lines[li]?.words.length) return null;
+    if (lines[li].demoPath != null) return paths[lines[li].demoPath];
+    if (!schedules.has(lines)) {
+      const rand = rng(hash(lines.map(l => l.text).join('\n')));
+      let deck = [], last;
+      const order = lines.map(line => {
+        if (!line.words.length) return null;
+        if (!deck.length) {
+          deck = paths.slice();
+          for (let k = deck.length - 1; k > 0; k--) {
+            const j = Math.floor(rand() * (k + 1));
+            [deck[k], deck[j]] = [deck[j], deck[k]];
+          }
+          const end = deck.length - 1;
+          if (deck[end] === last) [deck[end], deck[0]] = [deck[0], deck[end]];
+        }
+        last = deck.pop();
+        return last;
+      });
+      schedules.set(lines, order);
+    }
+    return schedules.get(lines)[li];
+  }
+
+  function diamond(ctx, x, y, r, color) {
+    if (r <= 0) return;
+    ctx.save(); ctx.translate(x, y); ctx.scale(r, r);
+    ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, -1);
+    ctx.bezierCurveTo(.17,-.42,.38,-.17,1,0);
+    ctx.bezierCurveTo(.4,.18,.17,.4,0,1);
+    ctx.bezierCurveTo(-.17,.4,-.4,.17,-1,0);
+    ctx.bezierCurveTo(-.4,-.17,-.17,-.4,0,-1);
+    ctx.fill(); ctx.restore();
+  }
+
+  // Distribute extra words along the longest segments. Preserve endpoints and closing links.
+  function fitPath(path, count) {
+    const nodes = path.points.map(([x,y,side], id) => ({x,y,side,id}));
+    if (count === 1) return {nodes:[{x:50, y:46, side:1, id:0}], links:[]};
+    if (count < nodes.length) {
+      const selected = Array.from({length:count}, (_, i) => nodes[Math.round(i*(nodes.length-1)/(count-1))]);
+      nodes.splice(0, nodes.length, ...selected);
+    }
+    while (nodes.length < count) {
+      let best = -1, j = 1;
+      for (let i = 1; i < nodes.length; i++) {
+        const d = (nodes[i].x-nodes[i-1].x)**2 + (nodes[i].y-nodes[i-1].y)**2;
+        if (d > best) { best=d; j=i; }
+      }
+      const a=nodes[j-1], b=nodes[j];
+      nodes.splice(j,0,{x:(a.x+b.x)/2, y:(a.y+b.y)/2, side:-a.side, id:-1});
+    }
+    const links = path.links.map(pair=>pair.map(id=>nodes.findIndex(n=>n.id===id)))
+      .filter(([i,j])=>i>=0 && j>=0 && Math.abs(i-j)>1);
+    return {nodes,links};
+  }
 
   register('constellation', 'Constellation', () => {
-    const sky = starfield(); const shapes = new Map();
-    /* Fit the line's words onto a pattern: extra words split the longest link, fewer words use part of it. */
-    function build(lines, gi, b, spread) {
-      const line = lines[gi], n = line.words.length;
-      const key = gi + '|' + line.text + '|' + Math.round(b.w) + 'x' + Math.round(b.h) + '|' + spread;
-      let S = shapes.get(key); if (S) return S;
-      const r0 = rng(hash((lines[0] && lines[0].text) || 'song'));
-      const order = PATTERNS.map((p, i) => [r0(), i]).sort((a, c) => a[0] - c[0]).map(x => x[1]);
-      // walk this song's shuffled order from this line's place, taking the first pattern that fits the word count
-      let pat = PATTERNS[order[gi % order.length]];
-      for (let j = 0; j < order.length; j++) {
-        const c = PATTERNS[order[(gi + j) % order.length]];
-        if (c.s.length <= n + 1 && c.s.length >= Math.min(n, 4) - 0) { pat = c; break; }
+    const sky = starfield(), shapes = new WeakMap();
+    function drawLine(f, gi, opacity) {
+      const {ctx, t, opts, box:b, lines} = f, line = lines[gi], path = pathAt(lines, gi);
+      if (!path || opacity < .002) return;
+      const ws = line.words;
+      if (!shapes.has(line)) shapes.set(line, fitPath(path, Math.min(ws.length,64)));
+      const {nodes,links} = shapes.get(line);
+      const unit = Math.min(b.h / 713, b.w / 1343);
+      const ink = opts.color === 'glow' ? rgbaMix(f.star, f.ink, .78, 1) : f.ink;
+      const tone = a => rgbaMix(f.star, f.ink, opts.color==='glow' ? .65 : .25, a);
+      const points = nodes.map(({x,y,side,id},i) => ({
+        x:b.x+b.w*clamp(.5+(x-50)*opts.spread*.0106,.065,.935)+Math.sin(t*.29+i*1.8)*2.5*unit,
+        y:b.y+b.h*clamp(.5+(y-50)*opts.spread*.0113,.12,.88)+Math.cos(t*.33+i*1.5)*2.4*unit,
+        side,id
+      }));
+      ctx.save(); ctx.globalAlpha *= opacity; ctx.lineCap='round';
+      // Long unbroken transcriptions continue in pages of 64 stars.
+      let current = -1;
+      while (current+1<ws.length && ws[current+1].t<=t) current++;
+      const offset = Math.floor(Math.max(0,current)/64)*64;
+      const count = Math.min(points.length,ws.length-offset);
+      function connect(i,j,delay=0) {
+        if (i>=count || j>=count) return;
+        const a=points[i], z=points[j], w=ws[Math.max(i,j)+offset];
+        const u=smooth((t-w.t+.075-delay)/clamp((w.end-w.t)*.8,.12,.37));
+        if (u<=0) return;
+        const x=lerp(a.x,z.x,u), y=lerp(a.y,z.y,u);
+        const g=ctx.createLinearGradient(a.x,a.y,x,y);
+        const alpha=clamp(.65-(t-w.t)*.12,.27,.72);
+        g.addColorStop(0,tone(alpha*.5)); g.addColorStop(1,tone(alpha));
+        ctx.strokeStyle=g; ctx.lineWidth=Math.max(.65,1.85*unit);
+        ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(x,y); ctx.stroke();
+        if(u<1) diamond(ctx,x,y,4*unit,tone(.95));
       }
-      const r = rng(hash(key));
-      let st = pat.s.map(([x, y, p]) => ({ x, y, p })); let extra = pat.x.map(e => e.slice());
-      while (st.length < n) {
-        let best = -1, bl = 0;
-        st.forEach((s, i) => { if (s.p >= 0) { const q = st[s.p]; const l = Math.hypot(s.x - q.x, s.y - q.y); if (l > bl) { bl = l; best = i; } } });
-        if (best < 0) { const q = st[st.length - 1]; st.push({ x: clamp(q.x + (r() - 0.5) * 0.3, 0, 1), y: clamp(q.y + (r() - 0.5) * 0.3, 0, 1), p: st.length - 1 }); continue; }
-        const s = st[best], q = st[s.p], nx = -(s.y - q.y), ny = s.x - q.x, j = (r() - 0.5) * 0.25;
-        const mid = { x: (s.x + q.x) / 2 + nx * j, y: (s.y + q.y) / 2 + ny * j, p: s.p };
-        st.splice(best, 0, mid);                                    // insert before the star it leads to
-        st.forEach((z, i) => { if (i > best && z.p >= best) z.p++; });
-        st[best + 1].p = best;
-        extra = extra.map(([a, c]) => [a >= best ? a + 1 : a, c >= best ? c + 1 : c]);
+      for(let i=1;i<count;i++) connect(i-1,i);
+      for(const [a,b] of links) connect(a,b,.18);
+      const labels = [];
+      for(let i=0;i<count;i++){
+        const {x,y,side,id}=points[i], w=ws[i+offset], age=t-w.t;
+        if (age<-.08) { if(opts.upcoming) diamond(ctx,x,y,5*unit,tone(.15)); continue; }
+        const major=path.emphasis.includes(id) || w.end-w.t>=.92 || count===1;
+        const born=ease((age+.08)/.24), appear=ease(age/clamp((w.end-w.t)*.6,.09,.25));
+        const hot=appear*(1-smooth((t-w.end+.015)/.36));
+        const radius=((major?17:11)+hot*(major?9:4)+Math.sin(Math.PI*clamp(age/.37,0,1))*3)*born*unit;
+        ctx.save(); ctx.shadowColor=rgba(f.star,.3); ctx.shadowBlur=radius*.9;
+        diamond(ctx,x,y,radius,tone((.65+.23*hot)*born)); ctx.restore();
+        if (hot>0) {
+          const k=(age%1.16)/1.16;
+          ctx.lineWidth=Math.max(.6,1.45*unit); ctx.strokeStyle=tone(.4*(1-k)*hot);
+          ctx.beginPath(); ctx.arc(x,y,radius*(1+k),0,Math.PI*2); ctx.stroke();
+        }
+        if (!appear) continue;
+        const txt=f.text(w.w), base=Math.max(28,80*unit);
+        const fit=(b.w*.88)*base/Math.max(1,baseWidth(f,txt,base));
+        const size=Math.min(fit,lerp(major?36:23,major?78:45,hot)*(.78+.22*appear)*opts.size*unit);
+        const width=baseWidth(f,txt,base)*size/base;
+        const labelX=clamp(x,b.x+width/2,b.x+b.w-width/2);
+        const dist=lerp(major?53:34,major?89:55,hot)*unit*Math.max(.85,opts.size);
+        const labelY=clamp(y+side*dist,b.y+size*.6,b.y+b.h-size*.6);
+        const alpha=appear*lerp(opts.previous===false?0:major?.56:.5,1,hot);
+        labels.push({x:labelX,y:labelY,size,width,txt,base,alpha,hot});
       }
-      st = st.slice(0, n); extra = extra.filter(([a, c]) => a < n && c < n);
-      // place on screen: mirrored or tilted a little, fitted into the middle of the screen
-      const mirror = r() < 0.5, rot = (r() - 0.5) * 0.35;
-      let P = st.map(s => { const x = (mirror ? 1 - s.x : s.x) - 0.5, y = s.y - 0.5; return [x * Math.cos(rot) - y * Math.sin(rot), x * Math.sin(rot) + y * Math.cos(rot)]; });
-      const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
-      const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-      const fw = b.w * 0.62 * Math.min(1.2, spread), fh = b.h * 0.6 * Math.min(1.2, spread);
-      const sw = maxX - minX || 0.3, sh = maxY - minY || 0.3;
-      const sc = Math.min(fw / sw, fh / sh), sx = Math.min(1.4, fw / (sw * sc)) * sc;
-      const cx = b.x + b.w / 2 + (r() - 0.5) * b.w * 0.06, cy = b.y + b.h * 0.5 + (r() - 0.5) * b.h * 0.05;
-      P = P.map(([x, y]) => [cx + (x - (minX + maxX) / 2) * sx, cy + (y - (minY + maxY) / 2) * sc]);
-      const mx = P.reduce((a, p) => a + p[0], 0) / n;
-      const stars = st.map((s, i) => ({ x: P[i][0], y: P[i][1], p: s.p, side: P[i][0] < mx - 4 ? -1 : 1, tw: r() * 6.28 }));
-      S = { stars, extra }; shapes.set(key, S); if (shapes.size > 30) shapes.delete(shapes.keys().next().value);
-      return S;
+      const active=labels.at(-1);
+      for(const l of labels){
+        let alpha=l.alpha;
+        if(l!==active && Math.abs(l.x-active.x)<(l.width+active.width)*.5+10*unit &&
+           Math.abs(l.y-active.y)<(l.size+active.size)*.58) alpha*=1-.87*active.hot;
+        if(alpha<.005) continue;
+        ctx.save(); ctx.globalAlpha*=alpha;
+        word(f,l.txt,l.x,l.y,l.size,l.base,{color:ink,glow:unit*f.tglow*(3+19*l.hot),
+          glowColor:rgba(f.star,.5),stroke:'rgba(0,0,0,.82)',lineWidth:4*unit});
+        ctx.restore();
+      }
+      ctx.restore();
     }
-    return {
-      draw(f) {
-        const { ctx, lines, li, t, opts } = f; const b = f.box;
-        sky(f, 0.55);
-        const unit = Math.min(b.w, b.h), size = unit * 0.05 * opts.size;
-
-        // shooting star every few seconds, in the album colour
-        const P = 5.5, mi = Math.floor(t / P), ml = t - mi * P;
-        if (ml < 1.1 && t > 0) {
-          const r = rng(hash('meteor' + mi)), dir = r() < 0.5 ? 1 : -1;
-          const sx = b.x + b.w * (dir > 0 ? 0.1 + r() * 0.4 : 0.5 + r() * 0.4), sy = b.y + b.h * (0.05 + r() * 0.25);
-          const ang = (0.32 + r() * 0.25), travel = unit * 0.7 * ease(ml / 1.1), tail = unit * 0.16;
-          const hx = sx + Math.cos(ang) * travel * dir, hy = sy + Math.sin(ang) * travel;
-          const tx = hx - Math.cos(ang) * tail * dir, ty = hy - Math.sin(ang) * tail;
-          const fade = 1 - smooth((ml - 0.6) / 0.5);
-          const g = ctx.createLinearGradient(tx, ty, hx, hy); g.addColorStop(0, rgba(f.accent, 0)); g.addColorStop(1, rgba(f.accent, 0.85 * fade));
-          ctx.strokeStyle = g; ctx.lineWidth = 1.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke();
-          dot(ctx, hx, hy, 1.8, '#ffffff', 0.9 * fade);
-        }
-        if (li < 0) return;
-
-        const k = smooth((t - lines[li].t) / 1.1);
-        for (const gi of [li - 1, li]) {
-          const line = lines[gi]; if (!line || !line.words.length) continue;
-          const isCur = gi === li;
-          const A = isCur ? smooth((t - line.t + 0.35) / 0.6) : 1 - k;
-          if (A <= 0.01) continue;
-          const S = build(lines, gi, b, opts.spread), ws = line.words;
-          const n = ws.length, last = ws[n - 1];
-          const gcx = S.stars.reduce((a, s) => a + s.x, 0) / n, gcy = S.stars.reduce((a, s) => a + s.y, 0) / n;
-          // the finished line flashes once, then floats up into the sky and shrinks away
-          const flash = t >= last.t ? 1 - smooth((t - last.t) / 0.9) : 0;
-          const lineEnd = lines[gi + 1] ? lines[gi + 1].t : last.end + 2;
-          const push = 1 + 0.06 * smooth((t - line.t) / Math.max(1, lineEnd - line.t));    // slow camera push-in
-          const z = isCur ? push : 1.06 - 0.32 * k, yoff = isCur ? 0 : -k * b.h * 0.14;
-
-          // soft nebula behind the constellation, tinted by the album
-          const neb = ctx.createRadialGradient(gcx, gcy + yoff, 0, gcx, gcy + yoff, unit * 0.6 * z);
-          neb.addColorStop(0, rgba(f.accent, (0.11 + 0.07 * f.pulse + 0.08 * flash) * A)); neb.addColorStop(1, rgba(f.accent, 0));
-          ctx.fillStyle = neb; ctx.fillRect(b.x - 40, b.y - 40, b.w + 80, b.h + 80);
-
-          ctx.save(); ctx.translate(gcx, gcy + yoff); ctx.scale(z, z); ctx.translate(-gcx, -gcy);
-          const drawn = i => smooth((t - (ws[i].t - 0.25)) / 0.3);
-          ctx.lineCap = 'round';
-          let li2 = 0;
-          const link = (a, c, g) => {
-            if (g <= 0) return; const p = S.stars[a], q = S.stars[c];
-            const ex = lerp(p.x, q.x, g), ey = lerp(p.y, q.y, g);
-            ctx.lineWidth = 1.3 / z; ctx.strokeStyle = rgba(f.line, (0.5 + 0.15 * f.pulse + 0.4 * flash) * A);
-            ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(ex, ey); ctx.stroke();
-            if (g < 1) { ctx.save(); ctx.shadowColor = rgba(f.accent, A); ctx.shadowBlur = 14; dot(ctx, ex, ey, 2.8, f.accent, A); ctx.restore(); }
-            else { // a little light travels along each finished link
-              const ph = (t * 0.45 + (li2 * 0.31)) % 1, bell = Math.sin(Math.PI * ph);
-              dot(ctx, lerp(p.x, q.x, ph), lerp(p.y, q.y, ph), 1.9, f.accent, 0.7 * A * bell);
-            }
-            li2++;
-          };
-          S.stars.forEach((s, i) => { if (s.p >= 0) link(s.p, i, drawn(i)); });
-          S.extra.forEach(([a, c]) => link(Math.min(a, c), Math.max(a, c), drawn(Math.max(a, c))));
-
-          ws.forEach((w, i) => {
-            const s = S.stars[i], age = t - w.t;
-            if (age < 0) { if (opts.upcoming) dot(ctx, s.x, s.y, 1.6, f.star, (0.25 + 0.15 * Math.sin(t * 3 + s.tw)) * A); return; }
-            const leave = leaveOf(lines, gi, i), hi = smooth(age / 0.1) * (1 - smooth((t - leave) / 0.4));
-            const pop = clamp(spring(age * 0.9), 0, 1.15), tw = 1 + 0.15 * Math.sin(t * 2.4 + s.tw);
-            const r = (lerp(3.4, size * 0.36 * (1 + f.pulse * 0.45), hi) + 3 * flash) * pop * tw;
-            // burst of sparks when the star is born
-            if (age < 0.7) {
-              const sr = rng(hash(gi + ':' + i + 's')), e = ease(age / 0.7);
-              for (let q = 0; q < 10; q++) {
-                const an = q / 10 * Math.PI * 2 + sr() * 0.5, d = size * (0.6 + sr() * 1.2) * e;
-                dot(ctx, s.x + Math.cos(an) * d, s.y + Math.sin(an) * d, 1.4, f.accent, (1 - e) * A);
-              }
-            }
-            sparkle(ctx, s.x, s.y, r, hi > 0.05 ? f.accent : f.star, A, age * 0.6 * hi);
-            if (age < 0.9) ring(ctx, s.x, s.y, ease(age / 0.9) * size * 1.4, f.accent, (1 - age / 0.9) * 0.55 * A);
-            const txt = f.text(w.w), tw2 = baseWidth(f, txt, size), off = Math.max(r, 5) + size * 0.25;
-            let side = s.side;
-            if (side > 0 && s.x + off + tw2 > b.x + b.w - 6) side = -1;
-            if (side < 0 && s.x - off - tw2 < b.x + 6) side = 1;
-            const lift = size * 0.1 * hi * clamp(spring(age * 0.9), 0, 1.15), slide = (1 - ease(age / 0.35)) * size * 0.4 * side;
-            const y = clamp(s.y + size * 0.34 - lift, b.y + size, b.y + b.h - 4);
-            word(f, txt, s.x + side * off - slide, y, size * (1 + 0.12 * hi), size, {
-              align: side > 0 ? 'left' : 'right', baseline: 'alphabetic',
-              color: rgbaMix(f.ink, f.accent, Math.max(hi, flash * 0.5), A * fadeIn(age, 0.18) * lerp(0.82, 1, hi)),
-              glow: hi > 0.05 ? size * 0.7 * f.tglow * hi * (1 + f.pulse * 0.5) : size * 0.35,
-              glowColor: hi > 0.05 ? rgba(f.accent, 0.95 * A) : 'rgba(0,0,0,' + (0.85 * A).toFixed(3) + ')'
-            });
-          });
-          ctx.restore();
-        }
+    return {draw(f) {
+      if (f.opts.sky) sky(f,.56);
+      const {li,lines,t}=f;
+      if(li<0) return;
+      for(let gi=Math.max(0,li-Math.max(1,f.opts.trail||1)+1);gi<=li;gi++){
+        const l=lines[gi], distance=li-gi;
+        const end=lines[gi+(f.opts.trail||1)]?.t ?? l.end;
+        const fade=smooth(((distance ? end : l.end)-t)/Math.min(.4,(l.end-l.t)*.25 || .4));
+        const hold=f.opts.trail>1 && gi+1<lines.length ? .20 : 0;
+        const a=distance ? .2/distance*smooth((end-t)/.4) : lerp(hold,1,fade);
+        drawLine(f,gi,a);
       }
-    };
+    }};
   });
 
   /* =========================================================
@@ -344,7 +355,7 @@
   /* =========================================================
      DROP IN: each word falls from above and lands in place as it is sung; finished lines float away.
      ========================================================= */
-  register('drop', 'Drop in', () => ({
+  register('drop', 'Drop In', () => ({
     draw(f) {
       const { lines, li, t, opts } = f; const b = f.box;
       if (li < 0) return;
@@ -499,5 +510,5 @@
     };
   });
 
-  window.GlowScenes = { list, create: id => (makers[id] ? makers[id]() : null), register };
+  window.GlowScenes = { paths, makeDemo, pathAt, list, create: id => (makers[id] ? makers[id]() : null), register };
 })();

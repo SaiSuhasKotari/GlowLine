@@ -10,8 +10,16 @@ test('password hashes verify only the original password', async () => {
 
 test('JWT verifies signature and expiration', () => {
   const now = 1_800_000_000_000;
-  const token = issueToken({ id: 'user-1', role: 'owner' }, 'test-secret-that-is-long-enough', now);
-  assert.equal(verifyToken(token, 'test-secret-that-is-long-enough', now)?.sub, 'user-1');
+  const token = issueToken({ id: 'a31b10b9-f6cb-49e0-b64f-59a486d24193', role: 'owner' }, 'test-secret-that-is-long-enough', now);
+  assert.equal(verifyToken(token, 'test-secret-that-is-long-enough', now)?.sub, 'a31b10b9-f6cb-49e0-b64f-59a486d24193');
   assert.equal(verifyToken(token, 'wrong-secret', now), null);
   assert.equal(verifyToken(token, 'test-secret-that-is-long-enough', now + 9 * 60 * 60 * 1000), null);
+});
+
+test('JWT rejects tampering and invalid roles', () => {
+  const secret = 'test-secret-that-is-long-enough';
+  const id = 'a31b10b9-f6cb-49e0-b64f-59a486d24193';
+  const token = issueToken({ id, role: 'owner' }, secret);
+  assert.equal(verifyToken(token.replace(/.$/, token.endsWith('A') ? 'B' : 'A'), secret), null);
+  assert.equal(verifyToken(issueToken({ id, role: 'unknown' }, secret), secret), null);
 });

@@ -8,7 +8,7 @@ contextBridge.exposeInMainWorld('glow', {
   patch: patch => ipcRenderer.send('settings:patch', patch),
   reset: () => ipcRenderer.send('settings:reset'),
   media: cmd => ipcRenderer.send('media', cmd),
-  openStage: () => ipcRenderer.send('stage:open'),
+  openStage: demoTime => ipcRenderer.send('stage:open', demoTime),
   closeStage: () => ipcRenderer.send('stage:close'),
   sendAudio: frame => ipcRenderer.send('audio', frame),
   audioStatus: s => ipcRenderer.send('audio:status', s),

@@ -1,7 +1,11 @@
 /* Fullscreen stage: lyrics + glow. Only previous / play-pause / next are available here; Esc leaves. */
 (async () => {
   const root = document.getElementById('stage');
-  const vis = new GlowVisual.Visual(root, 'stage', { onMedia: cmd => window.glow.media(cmd) });
+  const params = new URLSearchParams(location.search);
+  const vis = new GlowVisual.Visual(root, 'stage', {
+    onMedia: cmd => window.glow.media(cmd),
+    manualDemo: params.has('demoTime'), demoTime: params.get('demoTime')
+  });
   const all = await GlowVisual.connect(vis);
   let hideDelay = all.settings.stage.hideDelay;
   window.glow.onSettings(s => { hideDelay = s.stage.hideDelay; });
@@ -20,9 +24,9 @@
 
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { window.glow.closeStage(); return; }
-    if (e.code === 'Space') { e.preventDefault(); window.glow.media('toggle'); }
-    else if (e.key === 'ArrowRight') window.glow.media('next');
-    else if (e.key === 'ArrowLeft') window.glow.media('prev');
+    if (e.code === 'Space') { e.preventDefault(); vis.media('toggle'); }
+    else if (e.key === 'ArrowRight') vis.media('next');
+    else if (e.key === 'ArrowLeft') vis.media('prev');
     else return;
     wake();
   });

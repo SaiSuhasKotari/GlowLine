@@ -4,21 +4,23 @@ import net from 'node:net';
 function command(parts, timeoutMs = 700) {
   return new Promise((resolve, reject) => {
     const socket = net.createConnection({ host: process.env.REDIS_HOST || '127.0.0.1', port: Number(process.env.REDIS_PORT || 6379) });
-    let data = '';
+    let data = Buffer.alloc(0);
     const timer = setTimeout(() => { socket.destroy(); reject(new Error('Redis timeout')); }, timeoutMs);
     socket.once('connect', () => {
       const payload = `*${parts.length}\r\n${parts.map(value => `$${Buffer.byteLength(String(value))}\r\n${value}\r\n`).join('')}`;
       socket.write(payload);
     });
     socket.on('data', chunk => {
-      data += chunk.toString();
+      data = Buffer.concat([data, chunk]);
       const end = data.indexOf('\r\n');
       if (end < 0) return;
-      const header = data[0], value = data.slice(1, end);
-      if (header === '$' && value !== '-1' && data.length < end + 2 + Number(value) + 2) return;
+      const header = String.fromCharCode(data[0]), value = data.subarray(1, end).toString();
+      const length = Number(value);
+      if (header === '$' && length >= 0 && data.length < end + 2 + length + 2) return;
       clearTimeout(timer); socket.end();
       if (header === '-') { reject(new Error(value)); return; }
-      resolve(header === '$' ? (value === '-1' ? null : data.slice(end + 2, end + 2 + Number(value))) : value);
+      if (!['$', '+', ':'].includes(header)) { reject(new Error('Unsupported Redis reply')); return; }
+      resolve(header === '$' ? (length === -1 ? null : data.subarray(end + 2, end + 2 + length).toString()) : value);
     });
     socket.once('error', error => { clearTimeout(timer); reject(error); });
     socket.once('close', () => clearTimeout(timer));

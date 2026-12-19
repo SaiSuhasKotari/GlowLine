@@ -6,7 +6,10 @@
   const secs = v => (v > 0 ? '+' : '') + Number(v).toFixed(2) + 's';
 
   /* ---------- live preview ---------- */
-  const vis = new GlowVisual.Visual($('#preview'), 'preview', { onMedia: cmd => window.glow.media(cmd) });
+  const vis = new GlowVisual.Visual($('#preview'), 'preview', { onMedia: cmd => window.glow.media(cmd), onPath: path => {
+    $('#currentPath').textContent = path.name;
+    document.querySelectorAll('.path-button').forEach(b=>b.classList.toggle('active',+b.dataset.path === path.id));
+  } });
   const all = await GlowVisual.connect(vis);
   S = all.settings; np = all.np; lyrics = all.lyrics; displays = all.displays;
 
@@ -148,6 +151,75 @@
     box.append(btn, confirm); return box;
   }
 
+  function pathLibrary() {
+    const box=h('div','path-library'), head=h('div','path-head'), intro=h('div');
+    intro.append(h('b','','18 constellation paths'), h('small','','A new shape for each lyric line. All 18 play before the cycle repeats.'));
+    const view=h('button','btn','View paths'), list=h('div','path-grid hide');
+    view.type='button';
+    view.setAttribute('aria-expanded','false');
+    view.onclick=()=>{
+      const hidden=list.classList.toggle('hide');
+      view.textContent=hidden?'View paths':'Hide paths';
+      view.setAttribute('aria-expanded',String(!hidden));
+    };
+    head.append(intro,view);
+    const detail=hint('Select a shape to try it with sample lyrics. Music playback follows the song automatically.');
+    const samples=h('div','hide');
+    for (const path of GlowScenes.paths) {
+      const b=h('button','path-button');
+      b.type='button'; b.dataset.path=path.id;
+      const map=h('canvas'); map.width=240; map.height=100;
+      const ctx=map.getContext('2d');
+      ctx.strokeStyle='#b894e6'; ctx.lineWidth=1.6; ctx.beginPath();
+      path.points.forEach(([x,y])=>ctx.lineTo(x*2.4,y));
+      for (const [a,z] of path.links) {
+        ctx.moveTo(path.points[a][0]*2.4,path.points[a][1]);
+        ctx.lineTo(path.points[z][0]*2.4,path.points[z][1]);
+      }
+      ctx.stroke();ctx.fillStyle='#efe0ff';
+      path.points.forEach(([x,y],i)=>{
+        ctx.save();ctx.translate(x*2.4,y);ctx.rotate(Math.PI/4);
+        const r=path.emphasis.includes(i)?5:3;
+        ctx.fillRect(-r,-r,r*2,r*2);ctx.restore();
+      });
+      b.append(map,h('span','',path.name));
+      b.onclick=()=>{
+        if(!vis.isDemo()) return;
+        vis.demoT=vis.demoParsed.lines[path.id].t+.04;
+        vis.demoPlaying=true; vis.syncPlayIcon();
+      };
+      list.append(b);
+    }
+    samples.append(detail,list);
+
+    box.append(head,samples);
+    function sync(){
+      list.querySelectorAll('button').forEach(b=>{
+        b.classList.toggle('active', Number(b.dataset.path)===vis.lastPath?.id);
+        b.disabled=!vis.isDemo();
+      });
+      detail.textContent=vis.isDemo()?'Choose a path to try it with sample lyrics.':'Paths follow your song. Stop playback to try the individual samples.';
+      samples.classList.toggle('hide',view.getAttribute('aria-expanded')==='false');
+    }
+    view.addEventListener('click',sync);
+    controls.push(sync);
+    sync();
+    return box;
+  }
+
+  function animationChips(){
+    const box=chips('scene.style',[['none','None'],...GlowScenes.list]);
+    box.classList.add('scene-choices');
+    const icons=['<path d="M12 15H38"/>',
+      '<path d="M5 21L16 7L25 22L34 6L45 17"/><g fill="currentColor"><circle cx="5" cy="21" r="2"/><circle cx="16" cy="7" r="2"/><circle cx="25" cy="22" r="2"/><circle cx="34" cy="6" r="2"/><circle cx="45" cy="17" r="2"/></g>',
+      '<g transform="rotate(-24 25 15)"><ellipse cx="25" cy="15" rx="21" ry="8"/><ellipse cx="25" cy="15" rx="14" ry="5"/></g><circle cx="25" cy="15" r="3"/>',
+      '<g fill="currentColor"><circle cx="8" cy="22" r="2"/><circle cx="17" cy="10" r="3"/><circle cx="29" cy="19" r="2.5"/><circle cx="40" cy="7" r="2"/><circle cx="43" cy="24" r="2"/></g>',
+      '<path d="M25 3v19m-7-7 7 7 7-7M10 26h30"/>',
+      '<circle cx="23" cy="15" r="13"/><circle cx="23" cy="15" r="9"/><circle cx="23" cy="15" r="4"/><path d="M39 4v9l-6 7"/>'];
+    box.querySelectorAll('button').forEach((b,i)=>b.insertAdjacentHTML('afterbegin',
+      '<svg viewBox="0 0 50 30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">'+icons[i]+'</svg>'));
+    return box;
+  }
   /* ---------- sections ---------- */
   const SECTIONS = [
     { id: 'lyrics', name: 'Lyrics', lead: 'How the words look and move on the stage.', build: () => [
@@ -166,12 +238,14 @@
         ); return g; })()
     ] },
     { id: 'animations', name: 'Animations', lead: 'Full-screen lyric animations. Pick one to replace the Lyrics layout, or None to use the layout.', build: () => [
-      group('Animation', [chips('scene.style', [['none', 'None'], ...window.GlowScenes.list])]),
+      animationChips(),
+      group('',[pathLibrary()],s=>s.scene.style==='constellation'),
       (() => { const g = h('div', 'grid2');
         g.append(
           group('Colours', [seg('scene.color', [['warm', 'Starlight'], ['glow', 'Match the glow'], ['white', 'White']])]),
           group('Size and space', [range('scene.size', 'Word size', 0.5, 1.6, 0.05, pct), range('scene.spread', 'Spread', 0.5, 1.5, 0.05, pct)]),
           group('Memory', [range('scene.trail', 'Lines kept on screen', 1, 4, 1, v => v + (v > 1 ? ' lines' : ' line')), hint('Older lines fade as new ones arrive.')]),
+          group('Constellation', [toggle('scene.previous','Keep previous words','Dim each word as the next one lights up.'),toggle('scene.sky','Background stars','Add a faint star field.')],s=>s.scene.style==='constellation'),
           group('Extras', [toggle('scene.upcoming', 'Hint at words still to come', 'Faint stars or letters for the rest of the line')])
         ); return g; })(),
       hint('Font, letter case and text glow come from the Lyrics section.')
@@ -238,7 +312,7 @@
   ];
 
   /* ---------- navigation ---------- */
-  let current = 'lyrics';
+  let current = 'animations';
   const nav = $('#nav'), panel = $('#panel');
   SECTIONS.forEach(sec => { const b = h('button', '', sec.name); b.type = 'button'; b.dataset.id = sec.id; b.addEventListener('click', () => show(sec.id)); nav.appendChild(b); });
   function show(id) {
@@ -253,9 +327,14 @@
   /* ---------- now playing card ---------- */
   function renderNp() {
     const none = np.none;
-    $('#npTitle').textContent = none ? 'Nothing playing' : (np.title || 'Unknown song');
-    $('#npArtist').textContent = none ? 'Play music in a supported app' : (np.artist || '');
-    $('#npApp').textContent = none ? '' : appName(np.app) + ' · ' + (np.status || '');
+    $('#currentPath').hidden = S.scene.style !== 'constellation';
+    $('#demoActions').hidden = !none;
+    $('#liveActions').hidden = none;
+    $('#offsetField').hidden = none;
+    $('#npArt').hidden = none;
+    $('#npTitle').textContent = none ? 'Afterglow' : (np.title || 'Unknown song');
+    $('#npArtist').textContent = none ? 'GlowLine · Silent demo' : (np.artist || '');
+    $('#npApp').textContent = none ? 'Play music to switch to live lyrics' : appName(np.app) + ' · ' + (np.status || '');
     $('#previewNote').textContent = none ? 'Live preview · showing a demo until music plays' : 'Live preview of your settings';
     const off = !none && S.songOffsets ? (S.songOffsets[np.key] || 0) : 0;
     const so = $('#songOffset'); if (document.activeElement !== so) so.value = off; $('#songOffsetO').textContent = secs(off);
@@ -283,7 +362,13 @@
   $('#songOffset').addEventListener('input', e => { const v = +e.target.value; $('#songOffsetO').textContent = secs(v); if (!np.none) window.glow.patch({ songOffsets: { [np.key]: v } }); });
   $('#reload').addEventListener('click', () => window.glow.reloadLyrics());
   $('#pick').addEventListener('click', async () => { const r = await window.glow.pickLyrics(); if (r && r.message) { const box = $('#npLyrics'); box.innerHTML = ''; box.append(h('span', 'dot'), h('span', '', r.message)); } });
-  $('#enter').addEventListener('click', () => window.glow.openStage());
+  $('#enter').addEventListener('click', () => window.glow.openStage(vis.isDemo()? vis.demoT : undefined));
+  $('#demoNext').onclick=()=>vis.media('next');
+  $('#demoReplay').onclick=()=>{
+    const i=vis.locate(vis.demoT,vis.demoParsed.lines).li;
+    vis.demoT=vis.demoParsed.lines[Math.max(0,i)].t;
+    vis.demoPlaying=true;vis.syncPlayIcon();
+  };
 
   /* ---------- health ---------- */
   function renderHealth(snap) {
@@ -298,7 +383,7 @@
   window.glow.onStatus(snap => { displays = snap.displays; renderHealth(snap); refresh(); });
 
   window.glow.onSettings(s => { S = s; refresh(); renderNp(); });
-  window.glow.onNowPlaying(n => { const changed = n.key !== np.key || n.none !== np.none || n.status !== np.status; np = n; if (changed) renderNp(); });
+  window.glow.onNowPlaying(n => { const changed = n.key !== np.key || n.none !== np.none || n.status !== np.status; np = n; if (changed) { renderNp(); refresh(); } });
   window.glow.onLyrics(l => { lyrics = l; renderLyricsState(); });
 
   show(current);

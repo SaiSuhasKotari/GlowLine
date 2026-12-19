@@ -8,15 +8,15 @@ Keep the existing repository's `.git` folder. Extract the new source ZIP, copy i
 git status --short
 git diff --check
 git add -A
-git commit -m "feat: integrate coursework features"
+git commit -m "feat: update lyric constellations and edge glow"
 git push origin main
 ```
 
 After the source push succeeds, the new installer workflow can be triggered with the version tag that matches `package.json`:
 
 ```bash
-git tag v1.2.0
-git push origin v1.2.0
+git tag v1.2.4
+git push origin v1.2.4
 ```
 
 Check **GitHub → Actions** for a successful build, then check **Releases** for the setup file. Do not reuse the existing `v1.1.0` tag.

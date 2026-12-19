@@ -1,12 +1,13 @@
 import express, { Router } from 'express';
 import mongoose from 'mongoose';
 import { ApiError, asyncRoute } from './errors.js';
-import { Preset } from './db/mongo.js';
+import { Preset, PresetCollection } from './db/mongo.js';
 import { createProject, createSession, getProject, listProjects } from './projects.js';
 import { generatePreset, streamPreset } from './ai.js';
 import { pool } from './db/postgres.js';
 import { authInputSchema, knowledgeInputSchema, knowledgeSearchSchema, presetInputSchema, projectInputSchema, promptInputSchema, roleChangeSchema, sceneConfigSchema, sessionInputSchema } from './validation.js';
 import { z } from 'zod';
+import { collectionInputSchema, safeText } from './validation.js';
 import { createUser, findUserByEmail } from './db/postgres.js';
 import { addKnowledge, retrievePromptReferences, searchKnowledge } from './knowledge.js';
 import { authenticate, createRateLimiter, hashPassword, issueToken, requireRole, verifyPassword } from './security.js';
@@ -33,7 +34,7 @@ router.use((req, _res, next) => {
 const objectIdIsValid = id => mongoose.isValidObjectId(id);
 const toPreset = doc => ({
   id: String(doc._id), projectId: doc.projectId, name: doc.name, prompt: doc.prompt,
-  config: doc.config, coverImageId: doc.coverImageId || null, createdAt: doc.createdAt, updatedAt: doc.updatedAt
+  config: doc.config, collectionId: doc.collectionId ? String(doc.collectionId._id || doc.collectionId) : null, collectionName: doc.collectionId?.name || null, coverImageId: doc.coverImageId || null, createdAt: doc.createdAt, updatedAt: doc.updatedAt
 });
 
 router.get('/health', asyncRoute(async (_req, res) => {
@@ -116,6 +117,33 @@ router.get('/billing/status', authenticate, asyncRoute(async (req, res) => {
   res.json({ checkouts: rows });
 }));
 
+// References must belong to the current owner, even when the ObjectId is valid.
+async function requireOwnedCollection(id, owner) {
+  if (!id) return;
+  if (!/^[a-f0-9]{24}$/i.test(id)) throw new ApiError(400, 'INVALID_COLLECTION_ID', 'Collection id is invalid.');
+  if (!await PresetCollection.exists({ _id: id, ownerId: owner })) {
+    throw new ApiError(404, 'COLLECTION_NOT_FOUND', 'Collection was not found.');
+  }
+}
+
+router.get('/collections', asyncRoute(async (req, res) => {
+  const collections = await PresetCollection.find({ ownerId: ownerId(req) }).sort({ name: 1 }).lean();
+  res.json({ collections: collections.map(c => ({ id: String(c._id), name: c.name })) });
+}));
+
+router.post('/collections', asyncRoute(async (req, res) => {
+  if (req.auth?.role === 'viewer') throw new ApiError(403, 'FORBIDDEN', 'Your account cannot create collections.');
+  const input = collectionInputSchema.parse(req.body);
+  const collection = await PresetCollection.create({ ownerId: ownerId(req), name: input.name });
+  res.status(201).json({ collection: { id: String(collection._id), name: collection.name } });
+}));
+
+router.get('/collections/:collectionId/presets', asyncRoute(async (req, res) => {
+  await requireOwnedCollection(req.params.collectionId, ownerId(req));
+  const presets = await Preset.find({ ownerId: ownerId(req), collectionId: req.params.collectionId }).lean();
+  res.json({ presets: presets.map(toPreset) });
+}));
+
 router.get('/presets/stats', asyncRoute(async (req, res) => {
   const projectId = req.query.projectId ? z.string().uuid().parse(req.query.projectId) : null;
   const match = { ownerId: ownerId(req), ...(projectId ? { projectId } : {}) };
@@ -129,7 +157,8 @@ router.get('/presets/stats', asyncRoute(async (req, res) => {
 router.get('/presets', asyncRoute(async (req, res) => {
   const projectId = req.query.projectId ? z.string().uuid().parse(req.query.projectId) : null;
   const filter = { ownerId: ownerId(req), ...(projectId ? { projectId } : {}) };
-  const docs = await Preset.find(filter).sort({ updatedAt: -1 }).lean();
+  const docs = await Preset.find(filter).sort({ updatedAt: -1 })
+    .populate({ path: 'collectionId', match: { ownerId: ownerId(req) }, select: 'name' }).lean();
   res.json({ presets: docs.map(toPreset) });
 }));
 
@@ -138,6 +167,7 @@ router.post('/presets', asyncRoute(async (req, res) => {
   const input = presetInputSchema.parse(req.body);
   const project = await getProject(ownerId(req), input.projectId);
   if (!project) throw new ApiError(404, 'PROJECT_NOT_FOUND', 'Create or select a project before saving a preset.');
+  await requireOwnedCollection(input.collectionId, ownerId(req));
   const doc = await Preset.create({ ...input, ownerId: ownerId(req) });
   res.status(201).json({ preset: toPreset(doc) });
 }));
@@ -221,9 +251,10 @@ router.get('/presets/:presetId', asyncRoute(async (req, res) => {
 }));
 
 const presetPatchSchema = z.object({
-  name: z.string().trim().min(2).max(60).optional(),
-  prompt: z.string().trim().min(8).max(500).optional(),
+  name: z.string().trim().min(2).max(60).pipe(safeText()).optional(),
+  prompt: z.string().trim().min(8).max(500).pipe(safeText()).optional(),
   config: sceneConfigSchema.optional(),
+  collectionId: z.string().regex(/^[a-f0-9]{24}$/i).nullable().optional(),
   coverImageId: z.string().uuid().nullable().optional()
 }).strict().refine(body => Object.keys(body).length > 0, 'At least one field is required.');
 
@@ -231,6 +262,7 @@ router.patch('/presets/:presetId', asyncRoute(async (req, res) => {
   if (req.auth?.role === 'viewer') throw new ApiError(403, 'FORBIDDEN', 'Your account cannot edit presets.');
   if (!objectIdIsValid(req.params.presetId)) throw new ApiError(400, 'INVALID_PRESET_ID', 'Preset id is invalid.');
   const patch = presetPatchSchema.parse(req.body);
+  await requireOwnedCollection(patch.collectionId, ownerId(req));
   const doc = await Preset.findOneAndUpdate(
     { _id: req.params.presetId, ownerId: ownerId(req) },
     { $set: patch }, { new: true, runValidators: true, strict: 'throw' }

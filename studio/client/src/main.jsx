@@ -10,3 +10,4 @@ createRoot(document.getElementById('root')).render(
     <BrowserRouter><App /></BrowserRouter>
   </React.StrictMode>
 );
+import './responsive.css';

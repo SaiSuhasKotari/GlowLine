@@ -29,6 +29,7 @@ const demoSessions = [
   { id: 's-2', title: 'Weightless', artist: 'Arlo Parks', musicSource: 'apple', playedAt: '2026-12-08T21:45:00.000Z' }
 ];
 const demoKnowledge = [];
+const demoCollections = [];
 
 // The returned methods close over one request function. Preview mode keeps this UI usable without a database.
 export function createApiClient(baseUrl = '/api') {
@@ -58,6 +59,9 @@ export function createApiClient(baseUrl = '/api') {
     logout: () => localStorage.removeItem('glowline-token'),
     me: () => request('/auth/me'),
     usage: () => request('/admin/usage'),
+    collections: () => request('/collections'),
+    createCollection: name => request('/collections', { method: 'POST', body: { name } }),
+    collectionPresets: id => request('/collections/' + encodeURIComponent(id) + '/presets'),
     presetStats: id => request('/presets/stats' + (id ? '?projectId=' + encodeURIComponent(id) : '')),
     checkout: () => request('/billing/checkout', { method: 'POST' }),
     billingStatus: () => request('/billing/status'),
@@ -134,6 +138,11 @@ async function previewRequest(path, options) {
   if (sessionRoute && method === 'POST') {
     const session = { id: crypto.randomUUID(), ...body, playedAt: new Date().toISOString() };
     demoSessions.unshift(session); demoProjects[0].sessionCount += 1; return { session };
+  }
+  if (path === '/collections' && method === 'GET') return { collections: [...demoCollections] };
+  if (path === '/collections' && method === 'POST') {
+    const collection = { id: crypto.randomUUID().replaceAll('-', '').slice(0, 24), name: body.name };
+    demoCollections.push(collection); return { collection };
   }
   if (path.startsWith('/presets/stats') && method === 'GET') {
     const projectId = new URLSearchParams(path.split('?')[1] || '').get('projectId');

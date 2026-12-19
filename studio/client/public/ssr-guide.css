@@ -1,0 +1,11 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #111116; color: #eeeaf7; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+.guide-layout { max-width: 1050px; margin: auto; padding: clamp(16px, 4vw, 48px); }
+.guide-label { color: #b9a6ff; letter-spacing: .16em; font-size: .75rem; }
+.guide-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 24px 0; }
+.guide-card { border: 1px solid #393445; background: #1c1924; border-radius: 14px; padding: 18px; }
+.guide-layout button, .guide-layout a { display: inline-block; margin: 8px 12px 8px 0; color: #c7b8ff; }
+.guide-layout button { border: 1px solid #514564; background: #252032; border-radius: 8px; padding: 10px 14px; cursor: pointer; }
+:focus-visible { outline: 2px solid #c7b8ff; outline-offset: 3px; }
+@media (max-width: 700px) { .guide-grid { grid-template-columns: 1fr; } }

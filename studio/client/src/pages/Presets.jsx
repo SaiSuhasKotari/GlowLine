@@ -11,6 +11,9 @@ export default function Presets() {
   const [selected, setSelected] = useState(searchParams.get('projectId') || '');
   const [presets, setPresets] = useState(null);
   const [stats, setStats] = useState([]);
+  const [collections, setCollections] = useState([]);
+  const [collectionId, setCollectionId] = useState('');
+  const [collectionName, setCollectionName] = useState('');
   const [prompt, setPrompt] = useState('A soft violet aurora with a gentle pulse for a quiet reading playlist.');
   const [draft, setDraft] = useState(null);
   const [editing, setEditing] = useState('');
@@ -38,7 +41,10 @@ export default function Presets() {
     if (!projectId) { setPresets([]); return; }
     setPresets((await api.presets(projectId)).presets);
   }
-  useEffect(() => { loadProjects(); }, []);
+  useEffect(() => {
+    loadProjects();
+    api.collections().then(r => setCollections(r.collections)).catch(err => setError(err.message));
+  }, []);
   useEffect(() => {
     let active = true;
     if (!selected) { setStats([]); return; }
@@ -60,7 +66,7 @@ export default function Presets() {
       const result = usePaletteTool
         ? await api.generatePreset(input)
         : await api.streamPreset(input, delta => setStreamText(text => text + delta));
-      setDraft(result.suggestion); setEditing('');
+      setDraft(result.suggestion); setEditing(''); setCollectionId('');
     } catch (err) { setError(err.message); }
     finally { setLoadingAi(false); }
   }
@@ -91,8 +97,8 @@ export default function Presets() {
     if (!draft || !selected) return;
     setSaving(true); setError(''); setSuccess('');
     try {
-      const input = { ...draft, projectId: selected, coverImageId: uploadInfo?.id || draft.coverImageId || undefined };
-      if (editing) await api.updatePreset(editing, { name: draft.name, prompt: draft.prompt, config: draft.config, coverImageId: input.coverImageId || null });
+      const input = { ...draft, projectId: selected, collectionId: collectionId || undefined, coverImageId: uploadInfo?.id || draft.coverImageId || undefined };
+      if (editing) await api.updatePreset(editing, { name: draft.name, prompt: draft.prompt, config: draft.config, collectionId: collectionId || null, coverImageId: input.coverImageId || null });
       else await api.createPreset(input);
       setDraft(null); setEditing(''); await loadPresets(selected); setSuccess('Preset saved to your library.');
     } catch (err) { setError(err.message); }
@@ -100,7 +106,16 @@ export default function Presets() {
   }
 
   function editPreset(preset) {
-    setDraft({ name: preset.name, prompt: preset.prompt, config: { ...preset.config }, coverImageId: preset.coverImageId || undefined }); setUploadInfo(null); setEditing(preset.id); setSuccess('');
+    setDraft({ name: preset.name, prompt: preset.prompt, config: { ...preset.config }, coverImageId: preset.coverImageId || undefined }); setUploadInfo(null); setCollectionId(preset.collectionId || ''); setEditing(preset.id); setSuccess('');
+  }
+
+  async function createCollection(event) {
+    event.preventDefault(); setError('');
+    try {
+      const { collection } = await api.createCollection(collectionName);
+      setCollections(items => [...items, collection]); setCollectionId(collection.id); setCollectionName('');
+      setSuccess('Collection created. Select it when saving a preset.');
+    } catch (err) { setError(err.message); }
   }
 
   async function deletePreset(id) {
@@ -131,9 +146,27 @@ export default function Presets() {
       <div className="draft-controls"><form onSubmit={saveKnowledge} style={{ flex: 1, display: 'grid', gap: 10 }}><label>Reference name<input value={knowledgeName} onChange={event => setKnowledgeName(event.target.value)} maxLength="180" /></label><label>Notes<textarea value={knowledgeText} onChange={event => setKnowledgeText(event.target.value)} minLength="20" maxLength="12000" placeholder="Add at least 20 characters of scene ideas or project notes." /></label><Button disabled={knowledgeBusy || knowledgeText.trim().length < 20}>{knowledgeBusy ? 'Working…' : 'Save and embed notes'}</Button></form>
       <form onSubmit={searchKnowledge} style={{ flex: 1, display: 'grid', alignContent: 'start', gap: 10 }}><label>Search query<input value={knowledgeQuery} onChange={event => setKnowledgeQuery(event.target.value)} minLength="3" maxLength="1000" placeholder="e.g. calm blue scenes for late night" /></label><Button variant="secondary" disabled={knowledgeBusy || knowledgeQuery.trim().length < 3}>Search references</Button>{knowledgeResults.map(result => <div key={result.id} className="notice notice-info"><b>{result.sourceName}</b> · match {Math.round(result.score * 100)}%<br />{result.content}</div>)}</form></div>
     </Panel>
-    <Panel className="full-panel"><div className="eyebrow">MONGODB AGGREGATION</div><h2>Scene statistics</h2>
-      {stats.length ? stats.map(s => <p key={s.style}>{s.style} · {s.count} presets · {Math.round(s.averageIntensity * 100)}% average intensity</p>) : <p>No scene statistics for this project yet.</p>}
+    <Panel className="full-panel collection-panel">
+      <div className="eyebrow">MONGODB REFERENCES</div><h2>Preset collections</h2>
+      <p>Scene settings are embedded in each preset. A collection is a separate document that presets can reference.</p>
+      <form onSubmit={createCollection} className="collection-form">
+        <label>New collection name<input required minLength={2} maxLength={60} value={collectionName} onChange={e => setCollectionName(e.target.value)} /></label>
+        <Button>Create collection</Button>
+      </form>
+      <label>Collection for the next saved preset
+        <select value={collectionId} onChange={e => setCollectionId(e.target.value)}>
+          <option value="">No collection</option>{collections.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      </label>
     </Panel>
-    <Panel className="full-panel presets-library"><div className="panel-heading"><div><div className="eyebrow">YOUR COLLECTION</div><h2>Saved scenes</h2></div><span className="muted">MongoDB · flexible visual config</span></div>{presets === null ? <Loading /> : presets.length ? <div className="preset-grid">{presets.map(preset => <article className="preset-card" key={preset.id}><div className="preset-swatch" style={{ '--scene-color': preset.config.color }}><span>{preset.config.style}</span><i>✦</i></div><div className="preset-body"><div className="preset-title"><div><h3>{preset.name}</h3><p>{preset.config.rationale}</p></div><span className="tiny-color" style={{ backgroundColor: preset.config.color }} /></div><div className="preset-meta"><span>{preset.config.motion} motion</span><span>{Math.round(preset.config.intensity * 100)}% intensity</span></div><div className="preset-actions"><button onClick={() => editPreset(preset)}>Edit</button><button className="danger-text" onClick={() => deletePreset(preset.id)}>Delete</button></div></div></article>)}</div> : <EmptyState title="No saved scenes yet">Generate a scene and save it to start your collection.</EmptyState>}</Panel>
+    <Panel className="full-panel"><div className="eyebrow">MONGODB AGGREGATION</div><h2>Scene statistics</h2>
+      {stats.length ? stats.map(s => <p key={s.style}>{s.style} · {formatPresetCount(s.count)} · {Math.round(s.averageIntensity * 100)}% average intensity</p>) : <p>No scene statistics for this project yet.</p>}
+    </Panel>
+    <Panel className="full-panel presets-library"><div className="panel-heading"><div><div className="eyebrow">YOUR COLLECTION</div><h2>Saved scenes</h2></div><span className="muted">MongoDB · flexible visual config</span></div>{presets === null ? <Loading /> : presets.length ? <div className="preset-grid">{presets.map(preset => <article className="preset-card" key={preset.id}><div className="preset-swatch" style={{ '--scene-color': preset.config.color }}><span>{preset.config.style}</span><i>✦</i></div><div className="preset-body"><div className="preset-title"><div><h3>{preset.name}</h3><p>{preset.config.rationale}</p></div><span className="tiny-color" style={{ backgroundColor: preset.config.color }} /></div><div className="preset-meta"><span>{preset.config.motion} motion</span>{preset.collectionName && <span>{preset.collectionName}</span>}<span>{Math.round(preset.config.intensity * 100)}% intensity</span></div><div className="preset-actions"><button onClick={() => editPreset(preset)}>Edit</button><button className="danger-text" onClick={() => deletePreset(preset.id)}>Delete</button></div></div></article>)}</div> : <EmptyState title="No saved scenes yet">Generate a scene and save it to start your collection.</EmptyState>}</Panel>
   </>;
+}
+
+// Function declaration hoisting lets the component call this helper above.
+function formatPresetCount(count) {
+  return count === 1 ? '1 preset' : count + ' presets';
 }

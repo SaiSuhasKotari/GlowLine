@@ -8,6 +8,7 @@ import { errorHandler, notFound } from './errors.js';
 import { createRequestLogger } from './middleware.js';
 import { router } from './routes.js';
 import path from 'node:path';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { sequelize } from './db/orm.js';
 import { attachRealtime } from './realtime.js';
@@ -24,7 +25,10 @@ app.use(helmet());
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
 app.post('/api/billing/webhook', express.raw({ type: 'application/json', limit: '256kb' }), stripeWebhook);
 app.use(express.json({ limit: '32kb' }));
-app.get('/about-studio', (_req, res) => res.type('html').send(renderAbout()));
+app.get('/ssr-guide.css', (_req, res) => res.sendFile(path.join(here, existsSync(path.join(here, '../client/dist/ssr-guide.css')) ? '../client/dist/ssr-guide.css' : '../client/public/ssr-guide.css')));
+app.get('/about-studio', (_req, res) => res.type('html').send(renderAbout({
+  production: process.env.NODE_ENV === 'production' || existsSync(path.join(here, '../client/dist/assets/ssr-entry.js'))
+})));
 app.use(createRequestLogger('glowline-studio-api'));
 app.use('/api', router);
 app.use(express.static(path.join(here, '../client/dist')));

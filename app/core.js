@@ -2,24 +2,24 @@
 (function (root) {
   const DEFAULTS = {
     lyrics: {
-      layout: 'single', anim: 'pop', font: 'shoulders', textCase: 'upper', scale: 1,
+      layout: 'single', anim: 'pop', font: 'bricolage', textCase: 'asis', scale: 1,
       position: 'center', color: 'white', customColor: '#ffffff', textGlow: 0.6,
       ghost: true, offset: 0, highlight: true
     },
     glow: {
-      style: 'orbit', motion: 'beat', colorSource: 'album', c1: '#ffb547', c2: '#2ed3c6',
-      thickness: 14, spread: 40, brightness: 1.2, speed: 1, sens: 0.6,
+      style: 'orbit', motion: 'beat', colorSource: 'custom', c1: '#9b50ff', c2: '#673dff',
+      thickness: 9, spread: 33, brightness: .83, speed: 1, sens: 0.6,
       whileWorking: true, onlyWhenPlaying: true, displays: 'primary'
     },
     stage: {
-      background: 'gradient', art: 'corner', info: true, clock: false, hideDelay: 2.5, display: 'primary'
+      background: 'black', art: 'none', info: false, clock: false, hideDelay: 2.5, display: 'primary'
     },
     behavior: {
       autoStage: true, idleMinutes: 3, keepAwake: true, lockOnExit: false, startup: true,
       hotkey: 'Control+Alt+L', shuffle: false, floatingLyrics: false, floatingSize: 1, lyricsFolder: '',
       sources: { spotify: true, apple: true, amazon: true, ytm: true }
     },
-    scene: { style: 'none', color: 'warm', size: 1, spread: 1, trail: 2, upcoming: true },
+    scene: { style: 'constellation', color: 'glow', size: 1.08, spread: 1, trail: 1, upcoming: false, previous: true, sky: false },
     presets: [],
     songOffsets: {}
   };
@@ -28,7 +28,7 @@
   const ANIMS = [['pop', 'Pop'], ['rise', 'Rise'], ['zoom', 'Zoom'], ['focus', 'Focus'], ['slide', 'Slide'], ['swing', 'Flip'],
     ['bounce', 'Bounce'], ['wave', 'Wave'], ['type', 'Typewriter'], ['scatter', 'Scatter'], ['flicker', 'Neon'], ['glitch', 'Glitch'], ['none', 'None']];
   const LETTER_ANIMS = ['wave', 'type', 'scatter'];
-  const GLOWS = [['orbit', 'Orbit'], ['comet', 'Comet'], ['breathe', 'Breathe'], ['split', 'Split'], ['aurora', 'Aurora'], ['lightning', 'Lightning Arc'], ['plasma', 'Plasma Rail'], ['storm', 'Storm Corners']];
+  const GLOWS = [['orbit', 'Orbit'], ['comet', 'Comet'], ['breathe', 'Breathe'], ['split', 'Split'], ['aurora', 'Aurora'], ['lightning', 'Lightning Arc'], ['plasma', 'Plasma Rail'], ['storm', 'Storm Corners'], ['cinematic', 'Cinematic'], ['neon', 'Neon'], ['reactive', 'Reactive']];
   const FONTS = [
     ['shoulders', 'Poster', '"Big Shoulders Display"'],
     ['bricolage', 'Modern', '"Bricolage Grotesque"'],
@@ -51,6 +51,26 @@
     }
   });
   const PRESETS = [
+    look('Deep Space', '18 lyric constellations · violet orbit', {
+      scene: { ...DEFAULTS.scene }, lyrics: { font: 'bricolage', textCase: 'asis' },
+      glow: { style: 'orbit', colorSource: 'custom', c1: '#9b50ff', c2: '#673dff', thickness: 9, spread: 33, brightness: .83 },
+      stage: { background: 'black', art: 'none', info: false } }),
+    look('Blue Nebula', 'Galaxy · blue aurora', {
+      scene: { style: 'galaxy' }, lyrics: { font: 'bricolage', textCase: 'asis' },
+      glow: { style: 'aurora', colorSource: 'custom', c1: '#268aff', c2: '#42dfed' },
+      stage: { background: 'aurora', art: 'none', info: false } }),
+    look('Golden Hour', 'Fireflies · cinematic amber', {
+      scene: { style: 'fireflies', color:'warm' }, lyrics: { font: 'bricolage', textCase: 'asis' },
+      glow: { style: 'cinematic', colorSource: 'custom', c1: '#ff9f39', c2: '#ff4d3a' },
+      stage: { background: 'black', art: 'none', info: false } }),
+    look('Pink Vinyl', 'Vinyl Record · rose neon', {
+      scene: { style: 'vinyl' }, lyrics: { font: 'bricolage', textCase: 'asis' },
+      glow: { style: 'neon', colorSource: 'custom', c1: '#ff4a9a', c2: '#c033ff' },
+      stage: { background: 'gradient', art: 'none', info: false } }),
+    look('Midnight', 'Drop In · cool white', {
+      scene: { style: 'drop' }, lyrics: { font: 'bricolage', textCase: 'asis' },
+      glow: { style: 'split', colorSource: 'custom', c1: '#e1e3ff', c2: '#8dacff' },
+      stage: { background: 'black', art: 'none', info: false } }),
     look('Starlight', 'Constellation · warm gold · night sky', {
       scene: { style: 'constellation', color: 'warm', spread: 1.05 }, lyrics: { font: 'bricolage', textCase: 'asis', textGlow: 0.7 },
       glow: { style: 'breathe', colorSource: 'custom', c1: '#f6e7c8', c2: '#d9b878', thickness: 10, spread: 46, brightness: 1 },

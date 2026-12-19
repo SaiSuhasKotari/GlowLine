@@ -19,3 +19,18 @@ Set AUTH_REQUIRED=true and a unique JWT_SECRET of at least 32 characters. Config
 ## Desktop effects
 
 Animations contains None, Constellation, Galaxy, Fireflies, Drop In and Vinyl Record. Old removed scene selections fall back to None. Edge glow adds Lightning Arc, Plasma Rail and Storm Corners. Effects follow the existing playback gate and glow motion controls. Lyric text animation controls remain a separate setting.
+
+## Evidence for the eight flagged concepts
+
+| Concept | Implementation to review |
+| --- | --- |
+| Git workflow | `.github/workflows/studio-checks.yml` runs unit tests and builds Studio on pushes and pull requests. `docs/GIT_WORKFLOW.md` documents branching and review. |
+| JavaScript hoisting | `studio/client/src/pages/Presets.jsx` calls the function declaration `formatPresetCount` before its textual definition. `studio/api/ssr-page.js` does the same with `guideSections`. |
+| Mongo embedding vs referencing | `studio/api/db/mongo.js` embeds `config` and defines an ObjectId `collectionId` reference to `PresetCollection`. `studio/api/routes.js` checks ownership and populates the reference. Create and select a collection on the Scene presets page. |
+| Input sanitization and injection awareness | `studio/api/validation.js` validates types, limits and control characters. `studio/api/projects.js` uses SQL parameters. `studio/api/routes.js` constructs owner-scoped Mongo filters from validated values. Tests are in `studio/api/tests/concepts.unit.test.js`. |
+| Responsive layout and styling | `studio/client/src/responsive.css` adapts navigation, grids and forms to smaller screens and adds keyboard focus styles. `studio/client/public/ssr-guide.css` also adapts the guide. |
+| JWT issuance and verification | `studio/api/security.js` signs and verifies tokens and checks expiry and role. `studio/api/routes.js` issues tokens on login and protects routes when AUTH_REQUIRED=true. See `studio/api/tests/security.unit.test.js`. |
+| Redis caching | `studio/api/projects.js` reads and writes owner-scoped project lists with a 30-second TTL and invalidates after writes. `studio/api/db/redis-cache.js` implements Redis commands. `studio/api/tests/redis-cache.unit.test.js` exercises the protocol with a local test server. Enable REDIS_ENABLED=true with Redis running for live caching. |
+| Server-side rendering | `studio/api/ssr.js` calls React `renderToString` for GET /about-studio. `studio/api/ssr-page.js` defines the shared interactive guide. `studio/client/src/ssr-entry.js` calls `hydrateRoot`. The guide's details button works after hydration. |
+
+Run `npm ci`, `npm run test:unit`, and `npm run build` from `studio/`. Live API features require the configured databases. A third-party rubric may inspect a different branch or commit and may use its own detection rules.

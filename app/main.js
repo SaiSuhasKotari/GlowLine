@@ -239,7 +239,7 @@ function openSettings() {
   settingsWin.on('closed', () => { settingsWin = null; });
 }
 
-function openStage(reason) {
+function openStage(reason, demoTime) {
   if (stageWin && !stageWin.isDestroyed()) { stageWin.focus(); return; }
   const d = targetDisplays(settings.stage.display)[0];
   stageReason = reason;
@@ -249,7 +249,9 @@ function openStage(reason) {
     icon: path.join(__dirname, 'icon.png'), webPreferences: { preload: PRELOAD, backgroundThrottling: false }
   });
   stageWin.setAlwaysOnTop(true, 'screen-saver');
-  stageWin.loadFile('stage.html', { query: { reason } });
+  const query = { reason };
+  if (np.none && reason === 'manual' && Number.isFinite(demoTime)) query.demoTime = String(demoTime);
+  stageWin.loadFile('stage.html', { query });
   stageWin.webContents.on('before-input-event', (e, input) => {
     if (input.type === 'keyDown' && input.key === 'Escape') { e.preventDefault(); closeStage(); }
   });
@@ -341,7 +343,7 @@ ipcMain.on('settings:set', (e, p, v) => setSetting(p, v));
 ipcMain.on('settings:patch', (e, patch) => { settings = Core.merge(settings, patch); afterSettingsChange(null); });
 ipcMain.on('settings:reset', () => { const keep = { presets: settings.presets, songOffsets: settings.songOffsets }; settings = Core.merge(Core.DEFAULTS, keep); afterSettingsChange(null); });
 ipcMain.on('media', (e, cmd) => media(cmd));
-ipcMain.on('stage:open', () => openStage('manual'));
+ipcMain.on('stage:open', (_, t) => openStage('manual', t));
 ipcMain.on('stage:close', closeStage);
 ipcMain.on('audio', (e, frame) => {
   // The engine captures system loopback, so only forward live frames for an allowed, playing music session.

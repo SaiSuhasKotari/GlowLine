@@ -166,3 +166,21 @@
 /* Electricity is a separate pointer-transparent layer over the soft rim. */
 .gl-electric{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
 .gl[data-gs="lightning"] .gl-rim,.gl[data-gs="plasma"] .gl-rim,.gl[data-gs="storm"] .gl-rim{background:linear-gradient(135deg,var(--c1),var(--c2));opacity:calc(var(--glow) * .55)}
+
+/* Stage and desktop use the same edge mask. Only the widths and light profiles vary. */
+.gl[data-gs="orbit"] .gl-rim {
+  background:conic-gradient(from var(--angle),var(--c1),transparent 23%,var(--c2) 50%,transparent 73%,var(--c1));
+  --T:calc((var(--thick) + var(--blur) * .66) * var(--grow,1));
+}
+.gl[data-gs="cinematic"] .gl-rim {
+  --T:calc((var(--thick) + var(--blur) * 2.6) * var(--grow,1));
+  background:conic-gradient(from var(--angle), var(--c1), color-mix(in srgb,var(--c1) 30%,transparent), var(--c2), color-mix(in srgb,var(--c2) 32%,transparent), var(--c1));
+}
+.gl[data-gs="neon"] .gl-rim {
+  --T:calc((var(--thick) * .7 + var(--blur) * .56) * var(--grow,1));
+  box-shadow:inset 0 0 0 max(1px,calc(var(--thick) * .24)) #ffffffba, inset 0 0 var(--thick) var(--c1);
+}
+.gl[data-gs="reactive"] .gl-rim {
+  --T:calc((var(--thick) + var(--blur)) * (.62 + var(--pulse) * 1.8));
+  background:conic-gradient(from var(--angle),var(--c1),transparent 17%,var(--c2) 32%,transparent 50%,var(--c1) 66%,transparent 83%,var(--c1));
+}

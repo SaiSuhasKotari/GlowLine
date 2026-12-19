@@ -15,7 +15,7 @@
     <section class="top">
       <div class="preview-wrap">
         <div class="preview" id="preview"></div>
-        <p class="preview-note" id="previewNote">Live preview</p>
+        <div class="preview-caption"><span class="preview-note" id="previewNote">Live preview</span><span id="currentPath"></span></div>
       </div>
       <aside class="np">
         <div class="np-head">
@@ -23,11 +23,12 @@
           <div class="np-text"><div class="np-title" id="npTitle">Nothing playing</div><div class="np-artist" id="npArtist">Play music in a supported app</div><div class="np-app" id="npApp"></div></div>
         </div>
         <div class="np-lyrics" id="npLyrics"></div>
-        <div class="np-actions">
+        <div class="np-actions" id="demoActions"><button class="btn" id="demoReplay">Replay line</button><button class="btn" id="demoNext">Next lyric ›</button></div>
+        <div class="np-actions" id="liveActions">
           <button class="btn" id="reload">Find lyrics again</button>
           <button class="btn" id="pick">Use my .lrc file</button>
         </div>
-        <div class="field">
+        <div class="field" id="offsetField">
           <div class="row"><label for="songOffset">Timing for this song</label><input type="range" id="songOffset" min="-3" max="3" step="0.05"><output id="songOffsetO">0.00s</output></div>
           <p class="hint">Words too early? Slide right. Too late? Slide left. Saved for this song only.</p>
         </div>

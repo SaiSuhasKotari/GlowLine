@@ -1,6 +1,6 @@
 {
   "name": "glowline",
-  "version": "1.2.2",
+  "version": "1.2.4",
   "private": true,
   "description": "Word-by-word lyrics and music-reactive screen glow for Windows",
   "scripts": {
